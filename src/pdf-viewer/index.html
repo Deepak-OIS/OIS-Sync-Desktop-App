@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF Viewer</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; padding: 32px; background: #0f172a; color: #e2e8f0; }
+    .card { max-width: 720px; margin: 0 auto; padding: 24px; background: #111827; border: 1px solid #1f2937; border-radius: 12px; box-shadow: 0 10px 40px rgba(0,0,0,0.35); }
+    h1 { margin: 0 0 16px 0; font-size: 24px; letter-spacing: 0.2px; }
+    p { margin: 8px 0; line-height: 1.5; color: #cbd5e1; }
+    code { background: #0b1220; padding: 2px 6px; border-radius: 6px; color: #a5b4fc; }
+    .meta { margin-top: 16px; padding: 12px; background: #0b1220; border-radius: 8px; border: 1px dashed #24304a; }
+    .muted { color: #94a3b8; }
+    .cta { margin-top: 20px; display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px; background: linear-gradient(135deg, #4f46e5, #4338ca); border: none; border-radius: 10px; color: #fff; cursor: pointer; text-decoration: none; font-weight: 600; letter-spacing: 0.3px; box-shadow: 0 10px 25px rgba(79,70,229,0.35); }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>PDF Viewer Placeholder</h1>
+    <p>This window is ready for your Angular PDF viewer build. When you provide the compiled Angular assets, place them in <code>src/pdf-viewer/</code> (replace this file) and use <code>window.pdfContext.getInitialContext()</code> to read the PDF path.</p>
+    <div class="meta">
+      <p class="muted">Initial context (from query):</p>
+      <p id="filePath"></p>
+      <p id="docId"></p>
+    </div>
+    <p class="muted">Live updates will arrive via the <code>pdf-open</code> IPC channel (already bridged by <code>pdf-preload.js</code>).</p>
+  </div>
+  <script>
+    const ctx = window.pdfContext?.getInitialContext?.() || { filePath: '', docId: '' };
+    document.getElementById('filePath').textContent = `filePath: ${ctx.filePath || 'N/A'}`;
+    document.getElementById('docId').textContent = `docId: ${ctx.docId || 'N/A'}`;
+    // Keep showing updates if main reuses the window
+    window.pdfContext?.onPdfOpen?.((payload) => {
+      document.getElementById('filePath').textContent = `filePath: ${payload?.filePath || 'N/A'}`;
+      document.getElementById('docId').textContent = `docId: ${payload?.docId || 'N/A'}`;
+    });
+  </script>
+</body>
+</html>

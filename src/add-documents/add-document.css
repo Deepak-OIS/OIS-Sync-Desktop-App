@@ -1,0 +1,1765 @@
+/* --- Folder Tree Settings Icon --- */
+.adm-tree-settings-icon {
+  display: none;
+  margin-left: 8px;
+  vertical-align: middle;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.2s;
+}
+
+.adm-tree-item:hover .adm-tree-settings-icon {
+  display: inline-block;
+  opacity: 1;
+}
+
+.adm-tree-settings-icon svg {
+  display: block;
+}
+
+/* --- Folder Settings Context Menu --- */
+#admFolderSettingsMenu {
+  font-size: 13px;
+  min-width: 210px;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  background: #fff;
+  border: 1px solid #dcdcdc;
+  z-index: 10001;
+}
+
+.adm-folder-menu-item {
+  padding: 8px 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: background 0.18s;
+}
+
+.adm-folder-menu-item:hover {
+  background: #f0f4f9;
+}
+
+/* --- Folder Path Input in Context Menu --- */
+#admMenuFolderPathInputWrap {
+  display: none;
+  padding: 0 18px 8px 44px;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Top options row: Storage Selection + Selection Mode side-by-side */
+.adm-top-options {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+  /* allow wrapping on smaller widths */
+}
+
+.adm-top-options .adm-top-col {
+  flex: 1 1 0;
+  min-width: 320px;
+  /* prevent overly narrow columns */
+}
+
+/* Ensure cards stretch equally */
+.adm-top-options .adm-storage-section {
+  height: 100%;
+}
+
+/* Stack on smaller screens */
+@media (max-width: 900px) {
+  .adm-top-options {
+    flex-direction: column;
+  }
+
+  .adm-top-options .adm-top-col {
+    min-width: 100%;
+  }
+}
+
+/* Modal Container */
+.adm-overlay {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+  animation: adm-fade-in 0.2s ease-in-out;
+}
+
+/* Root Path Prompt Overlay (inside Add Document modal overlay) */
+.adm-root-path-overlay {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10002;
+}
+
+.adm-root-path-modal {
+  background: #fff;
+  border-radius: 8px;
+  width: 560px;
+  max-width: 92%;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+  font-family: 'Segoe UI', Arial, sans-serif;
+  overflow: hidden;
+}
+
+.adm-root-path-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e0e0e0;
+  background: #f7f9fb;
+}
+
+.adm-root-path-header h4 {
+  margin: 0;
+  font-size: 14px;
+  color: #222;
+}
+
+.adm-root-path-body {
+  padding: 14px 12px;
+}
+
+.adm-root-path-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 10px 12px;
+  border-top: 1px solid #e0e0e0;
+  background: #fff;
+}
+
+@keyframes adm-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* Modal Box */
+.adm-modal {
+  background: #fff;
+  border-radius: 8px;
+  padding: 0;
+  width: 1000px;
+  max-width: 95%;
+  max-height: 95vh;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+  font-family: 'Segoe UI', Arial, sans-serif;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  animation: adm-slide-up 0.3s ease-out;
+}
+
+/* Busy state: block interactions while progress is running (except Close/Clear). */
+.adm-busy-blocker {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  pointer-events: auto;
+  background: transparent;
+}
+
+.adm-modal.adm-busy #admClose,
+.adm-modal.adm-busy #admClear {
+  position: relative;
+  z-index: 60;
+}
+
+@keyframes adm-slide-up {
+  from {
+    transform: translateY(20px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Header */
+.adm-header {
+  /* padding: 18px; */
+  padding: 5px 10px;
+  border-bottom: 1px solid #e0e0e0;
+  background: #f7f9fb;
+  border-radius: 8px 8px 0 0;
+}
+
+.adm-header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.adm-header-top h3 {
+  margin: 0;
+  font-size: 14px;
+  color: #222;
+}
+
+.adm-selection-counts {
+  margin-left: 6px;
+  font-size: 12px;
+  color: #666;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.adm-close-btn {
+  background: none;
+  border: none;
+  /* font-size: 20px; */
+  font-size: 15px;
+  cursor: pointer;
+  color: #666;
+  padding: 0;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+}
+
+.adm-close-btn:hover {
+  background: #e0e0e0;
+  color: #222;
+}
+
+.adm-breadcrumb {
+  color: #222;
+  font-size: 13px;
+  margin-bottom: 4px;
+  word-break: break-word;
+}
+
+/* Emphasize the current (last) breadcrumb segment */
+.adm-breadcrumb-current {
+  color: #0078d7;
+  font-weight: 600;
+}
+
+.adm-breadcrumb-sep {
+  color: #666;
+}
+
+.adm-folder-id {
+  color: #666;
+  font-size: 12px;
+  font-family: 'Courier New', monospace;
+}
+
+/* Body */
+.adm-body {
+  padding: 18px;
+  flex: 1;
+  overflow-y: auto;
+}
+
+/* Storage Selection Section */
+.adm-storage-section {
+  margin-bottom: 18px;
+  padding: 12px;
+  background: #f8fafd;
+  border-radius: 6px;
+  border: 1px solid #e0e0e0;
+}
+
+.adm-storage-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #222;
+  margin-bottom: 10px;
+}
+
+.adm-storage-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.adm-radio-group {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.adm-radio-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 13px;
+  transition: all 0.2s ease;
+}
+
+.adm-radio-label:hover {
+  color: #2f80ed;
+}
+
+.adm-radio-input {
+  cursor: pointer;
+  width: 16px;
+  height: 16px;
+  accent-color: #2f80ed;
+  margin: 0;
+}
+
+.adm-radio-input:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.adm-radio-text {
+  font-size: 13px;
+  color: #333;
+}
+
+/* Drag Drop Zone */
+.adm-drop-zone {
+  border: 2px dashed #2f80ed;
+  border-radius: 8px;
+  padding: 32px 16px;
+  text-align: center;
+  background: #f8fafd;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin-bottom: 16px;
+}
+
+.adm-drop-zone:hover {
+  background: #f0f4f9;
+  border-color: #1e63c3;
+}
+
+.adm-drop-zone.drag-over {
+  background: #e8f0ff;
+  border-color: #1e63c3;
+  box-shadow: 0 0 10px rgba(47, 128, 237, 0.2);
+}
+
+.adm-drop-zone-icon {
+  font-size: 40px;
+  margin-bottom: 8px;
+}
+
+.adm-drop-zone-text {
+  margin: 8px 0 4px 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #222;
+}
+
+.adm-drop-zone-subtext {
+  margin: 0;
+  font-size: 12px;
+  color: #666;
+}
+
+/* Folder Tree Preview */
+.adm-folder-tree {
+  margin-bottom: 16px;
+  background: #fafafa;
+  border-radius: 6px;
+  padding: 12px;
+  border: 1px solid #e0e0e0;
+}
+
+/* Migration failures grid (only for Migration mode) */
+.adm-migration-failures {
+  margin-bottom: 16px;
+  background: #fff7f7;
+  border-radius: 6px;
+  padding: 12px;
+  border: 1px solid #f0caca;
+}
+
+.adm-migration-failures-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.adm-migration-failures-header-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.adm-migration-failures-container {
+  max-height: 210px;
+  overflow: auto;
+  background: #fff;
+  border-radius: 6px;
+  border: 1px solid #f0dede;
+}
+
+#admMigrationFailures .adm-files-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+#admMigrationFailures .adm-files-table thead th {
+  position: sticky;
+  top: 0;
+  background: #fff0f0;
+  z-index: 1;
+}
+
+#admMigrationFailures .adm-files-table th,
+#admMigrationFailures .adm-files-table td {
+  padding: 8px;
+  border-bottom: 1px solid #f0dede;
+  border-right: 1px solid #f3e3e3;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#admMigrationFailures .adm-files-table th:last-child,
+#admMigrationFailures .adm-files-table td:last-child {
+  border-right: none;
+}
+
+#admMigrationFailures .adm-files-table tbody tr:hover {
+  background: #fff7f7;
+}
+
+.adm-folder-tree-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.adm-folder-tree-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.adm-folder-tree-container {
+  max-height: 260px;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 6px;
+  border: 1px solid #e6e6e6;
+  padding: 8px 10px;
+}
+
+.adm-tree {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 8px;
+  font-size: 12px;
+}
+
+.adm-tree li {
+  margin: 2px 0;
+  line-height: 1.6;
+}
+
+.adm-tree-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: default;
+}
+
+.adm-tree-toggle {
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 3px;
+  color: #555;
+  user-select: none;
+}
+
+.adm-tree-toggle.is-folder {
+  cursor: pointer;
+}
+
+.adm-tree-toggle.is-folder:hover {
+  background: #eef3ff;
+  color: #2f80ed;
+}
+
+.adm-tree-icon {
+  width: 16px;
+}
+
+.adm-tree-name {
+  color: #333;
+}
+
+.adm-tree-name.file {
+  color: #555;
+}
+
+.adm-tree-children {
+  margin-left: 16px;
+}
+
+.adm-tree-collapsed>.adm-tree-children {
+  display: none;
+}
+
+/* File List */
+/* .adm-file-list {
+  margin-bottom: 16px;
+  max-height: 300px;
+  overflow-y: auto;
+  background: #fafafa;
+  border-radius: 6px;
+  padding: 12px;
+}
+
+.adm-file-list-title {
+  margin: 0 0 12px 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #222;
+}
+
+.adm-file-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  gap: 16px;
+} */
+
+.adm-mark-confidential-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 12px;
+  color: #333;
+  white-space: nowrap;
+}
+
+/* Selected Files header + pager */
+.adm-file-list-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.adm-file-list-header-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  min-width: 0;
+}
+
+.adm-file-list-pager {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px;
+  border: 1px solid #e3e7ee;
+  background: #fff;
+  border-radius: 999px;
+}
+
+.adm-pager-btn {
+  width: 26px;
+  height: 26px;
+  border: 1px solid transparent;
+  background: transparent;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+  color: #444;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.adm-pager-btn:hover:not(:disabled) {
+  background: #f0f4f9;
+  border-color: #cfd8e3;
+}
+
+.adm-pager-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.adm-pager-info {
+  margin: 0 2px;
+  font-size: 12px;
+  color: #666;
+  white-space: nowrap;
+}
+
+.adm-mark-confidential-checkbox {
+  cursor: pointer;
+  width: 16px;
+  height: 16px;
+  accent-color: #2f80ed;
+  margin: 0;
+}
+
+.adm-file-list-container {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Files Table */
+/* .adm-files-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border-radius: 6px;
+  overflow: hidden;
+  font-size: 12px;
+}
+
+.adm-files-table thead {
+  background: #f0f4f9;
+  border-bottom: 2px solid #e0e0e0;
+}
+
+.adm-files-table th {
+  padding: 10px 8px;
+  text-align: left;
+  font-weight: 600;
+  color: #222;
+  white-space: nowrap;
+  border-right: 1px solid #e0e0e0;
+}
+
+.adm-files-table th:last-child {
+  border-right: none;
+}
+
+.adm-files-table tbody tr {
+  border-bottom: 1px solid #e0e0e0;
+  transition: background 0.2s ease;
+}
+
+.adm-files-table tbody tr:hover {
+  background: #f8fafd;
+}
+.adm-files-table td:last-child {
+  border-right: none;
+} */
+
+/* ============================= */
+/* Thin Scrollbars (Chromium/Firefox) */
+/* Applies to all scrollable areas in the modal */
+/* ============================= */
+.adm-body,
+.adm-folder-tree-container,
+.adm-file-info-body,
+.adm-tag-menu-body,
+.adm-file-list-container,
+.adm-validation-messages {
+  /* Firefox */
+  scrollbar-width: thin;
+  /* reduces scrollbar thickness */
+  scrollbar-color: #bdbdbd transparent;
+  /* thumb and track colors */
+}
+
+.adm-body::-webkit-scrollbar,
+.adm-folder-tree-container::-webkit-scrollbar,
+.adm-file-info-body::-webkit-scrollbar,
+.adm-tag-menu-body::-webkit-scrollbar,
+.adm-file-list-container::-webkit-scrollbar,
+.adm-validation-messages::-webkit-scrollbar {
+  width: 6px;
+  /* vertical scrollbar */
+  height: 6px;
+  /* horizontal scrollbar */
+}
+
+.adm-body::-webkit-scrollbar-track,
+.adm-folder-tree-container::-webkit-scrollbar-track,
+.adm-file-info-body::-webkit-scrollbar-track,
+.adm-tag-menu-body::-webkit-scrollbar-track,
+.adm-validation-messages::-webkit-scrollbar-track,
+.adm-file-list-container::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.adm-body::-webkit-scrollbar-thumb,
+.adm-folder-tree-container::-webkit-scrollbar-thumb,
+.adm-file-info-body::-webkit-scrollbar-thumb,
+.adm-tag-menu-body::-webkit-scrollbar-thumb,
+.adm-validation-messages::-webkit-scrollbar-thumb,
+.adm-file-list-container::-webkit-scrollbar-thumb {
+  background: #bdbdbd;
+  border-radius: 3px;
+}
+
+.adm-body::-webkit-scrollbar-thumb:hover,
+.adm-folder-tree-container::-webkit-scrollbar-thumb:hover,
+.adm-file-info-body::-webkit-scrollbar-thumb:hover,
+.adm-tag-menu-body::-webkit-scrollbar-thumb:hover,
+.adm-validation-messages::-webkit-scrollbar-thumb:hover,
+.adm-file-list-container::-webkit-scrollbar-thumb:hover {
+  background: #9e9e9e;
+}
+
+.adm-files-table td {
+  padding: 10px 8px;
+  color: #333;
+  border-right: 1px solid #e0e0e0;
+}
+
+
+.adm-file-name {
+  font-weight: 500;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #2f80ed;
+}
+
+/* Folder Path column: wider and clipped with ellipsis */
+.adm-file-folder-path {
+  width: 28%;
+  min-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #333;
+}
+
+.adm-file-folder {
+  color: #666;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm-file-confidential {
+  text-align: center;
+}
+
+.adm-confidential-badge {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.adm-confidential-badge.yes {
+  background: #ffe0e0;
+  color: #c33;
+}
+
+.adm-confidential-badge.default {
+  background: #fff4e0;
+  color: #d97706;
+}
+
+.adm-confidential-badge.no {
+  background: #e0f0e0;
+  color: #0a0;
+}
+
+.adm-file-tags {
+  color: #666;
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.adm-file-description {
+  color: #999;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-style: italic;
+}
+
+.adm-file-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  width: 90px;
+  /* shrink action column */
+  min-width: 80px;
+  white-space: nowrap;
+}
+
+.adm-action-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 4px 6px;
+  border-radius: 3px;
+  transition: all 0.2s ease;
+  color: #666;
+}
+
+.adm-action-btn:hover {
+  background: #e0e0e0;
+}
+
+.adm-edit-btn:hover {
+  color: #2f80ed;
+}
+
+.adm-delete-btn:hover {
+  color: #e74c3c;
+}
+
+/* Two column layout for modal body */
+.adm-main-columns {
+  display: flex;
+  gap: 16px;
+  transition: all 0.3s ease;
+}
+
+.adm-left-col {
+  flex: 1;
+  min-width: 360px;
+  transition: flex 0.3s ease;
+}
+
+.adm-right-col {
+  flex: 0;
+  min-width: 0;
+  overflow: hidden;
+  transition: flex 0.3s ease;
+}
+
+/* When file info is visible, adjust column widths */
+.adm-file-info-open .adm-left-col {
+  flex: 1.2;
+}
+
+.adm-file-info-open .adm-right-col {
+  flex: 0.8;
+  min-width: 300px;
+}
+
+/* File info panel */
+.adm-file-info {
+  background: #fff;
+  border: 1px solid #e6e6e6;
+  border-radius: 6px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+.adm-file-info-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  flex-shrink: 0;
+}
+
+.adm-file-info-header h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.adm-close-info {
+  background: none;
+  border: none;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 0;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.adm-close-info:hover {
+  background: #e0e0e0;
+  border-radius: 3px;
+}
+
+.adm-file-info-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.adm-field-label {
+  font-size: 12px;
+  color: #444;
+  font-weight: 600;
+  margin-top: 4px;
+}
+
+.adm-input,
+.adm-textarea {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #dcdcdc;
+  border-radius: 4px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  box-sizing: border-box;
+  resize: none;
+}
+
+.adm-input:focus,
+.adm-textarea:focus {
+  outline: none;
+  border-color: #2f80ed;
+  box-shadow: 0 0 0 2px rgba(47, 128, 237, 0.1);
+}
+
+.adm-toggle-group {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.adm-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.adm-toggle input {
+  cursor: pointer;
+}
+
+.adm-folder-path {
+  color: #666;
+  padding: 8px 6px;
+  background: #fafafa;
+  border-radius: 4px;
+  border: 1px solid #eee;
+  font-size: 12px;
+  word-break: break-word;
+}
+
+/* Tag Menu Overlay - Semi-transparent background */
+.adm-tag-menu-overlay {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10001;
+  animation: adm-fade-in 0.2s ease-in-out;
+}
+
+/* Tag Menu Modal */
+.adm-tag-menu {
+  background: #fff;
+  border: 1px solid #dcdcdc;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
+  z-index: 10002;
+  width: 100%;
+  max-width: 400px;
+  max-height: 500px;
+  display: flex;
+  flex-direction: column;
+  animation: adm-slide-up 0.3s ease-out;
+}
+
+.adm-tag-menu-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px;
+  border-bottom: 1px solid #e6e6e6;
+  flex-shrink: 0;
+}
+
+.adm-tag-menu-header h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.adm-close-tag-menu {
+  background: none;
+  border: none;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 0;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.adm-close-tag-menu:hover {
+  background: #e0e0e0;
+  border-radius: 3px;
+}
+
+.adm-tag-menu-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  min-height: 200px;
+}
+
+.adm-tags-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.adm-tag-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s;
+  background: #f9f9f9;
+  border: 1px solid #f0f0f0;
+}
+
+.adm-tag-checkbox:hover {
+  background: #f0f5ff;
+  border-color: #2f80ed;
+}
+
+.adm-tag-checkbox input {
+  cursor: pointer;
+  width: 18px;
+  height: 18px;
+  accent-color: #2f80ed;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.adm-tag-checkbox label {
+  flex: 1;
+  margin: 0;
+  cursor: pointer;
+  font-size: 13px;
+  color: #333;
+  font-weight: 500;
+}
+
+.adm-custom-tag-section {
+  border-bottom: 1px solid #e6e6e6;
+  padding-bottom: 10px;
+  margin-bottom: 6px;
+}
+
+.adm-custom-tag-input-group {
+  display: flex;
+  gap: 6px;
+}
+
+.adm-custom-tag-input-group .adm-input {
+  flex: 1;
+}
+
+.adm-btn-icon {
+  padding: 6px 10px;
+  min-width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #2f80ed;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: background 0.2s;
+}
+
+.adm-btn-icon:hover {
+  background: #1e63c3;
+}
+
+.adm-tag-menu-footer {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px;
+  border-top: 1px solid #e6e6e6;
+  flex-shrink: 0;
+}
+
+.adm-tag-menu-footer .adm-btn {
+  flex: none;
+}
+
+.adm-search-section {
+  margin-bottom: 12px;
+}
+
+.adm-tag-search {
+  width: 100%;
+  padding: 8px 10px;
+  font-size: 13px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+}
+
+/* Selected Tags Display */
+.adm-selected-tags-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  min-height: 0;
+}
+
+.adm-tag-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  background: #e3f2fd;
+  border: 1px solid #2f80ed;
+  border-radius: 20px;
+  font-size: 12px;
+  color: #1e63c3;
+  font-weight: 500;
+}
+
+.adm-tag-chip-remove {
+  background: none;
+  border: none;
+  color: #1e63c3;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  transition: color 0.2s;
+}
+
+.adm-tag-chip-remove:hover {
+  color: #c33;
+}
+
+/* Validation Messages */
+.adm-validation-messages {
+  background: #fff5f5;
+  border-left: 4px solid #e74c3c;
+  padding: 12px;
+  border-radius: 4px;
+  margin-bottom: 16px;
+  max-height: 120px;
+  overflow-y: auto;
+}
+
+.adm-validation-message {
+  font-size: 12px;
+  color: #c33;
+  margin: 4px 0;
+}
+
+.adm-validation-message:first-child {
+  margin-top: 0;
+}
+
+.adm-validation-message:last-child {
+  margin-bottom: 0;
+}
+
+/* Upload Progress */
+.adm-upload-progress {
+  margin-bottom: 16px;
+}
+
+.adm-progress-bar {
+  width: 100%;
+  height: 6px;
+  background: #e0e0e0;
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 6px;
+}
+
+.adm-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #2f80ed, #1e63c3);
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s ease;
+  border-radius: 3px;
+}
+
+.adm-progress-text {
+  margin: 0;
+  font-size: 12px;
+  color: #666;
+  text-align: right;
+}
+
+/* Instructions */
+.adm-instruction {
+  color: #666;
+  font-size: 13px;
+  margin: 0;
+}
+
+/* Actions Footer */
+.adm-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+  /* padding: 18px; */
+  padding: 5px 10px;
+  border-top: 1px solid #e0e0e0;
+  background: #f7f9fb;
+  border-radius: 0 0 8px 8px;
+}
+
+.adm-actions-buttons {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.adm-footer-space-warning {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin-right: auto;
+  background: #fff5f5;
+  border-left: 4px solid #e74c3c;
+  padding: 8px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  color: #b25300;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.adm-footer-space-warning strong {
+  color: inherit;
+}
+
+/* Buttons */
+.adm-btn {
+  /* padding: 8px 16px; */
+  padding: 7px 13px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.adm-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.adm-btn-secondary {
+  background: #fff;
+  border: 1px solid #cfcfcf;
+  color: #222;
+}
+
+.adm-btn-secondary:hover:not(:disabled) {
+  background: #f5f5f5;
+  border-color: #999;
+}
+
+.adm-btn-clear {
+  background: #c0392b;
+  color: #fff;
+}
+
+.adm-btn-clear:hover:not(:disabled) {
+  background: #922b21;
+  box-shadow: 0 2px 8px rgba(192, 57, 43, 0.3);
+}
+
+.adm-btn-primary {
+  background: #2f80ed;
+  color: #fff;
+}
+
+.adm-btn-primary:hover:not(:disabled) {
+  background: #1e63c3;
+  box-shadow: 0 2px 8px rgba(47, 128, 237, 0.3);
+}
+
+.adm-btn-primary:active:not(:disabled) {
+  background: #1556a0;
+}
+
+/* Hidden File Input */
+.adm-hidden-file {
+  display: none;
+}
+
+
+
+/* ============================= */
+/* File List Container */
+/* ============================= */
+.adm-file-list {
+  margin-bottom: 16px;
+  background: #fafafa;
+  border-radius: 6px;
+  padding: 12px;
+}
+
+/* ============================= */
+/* Fixed Top Header */
+/* ============================= */
+.adm-file-list-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: #fafafa;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-bottom: 8px;
+  /* margin-bottom: 12px; */
+}
+
+.adm-file-list-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #222;
+}
+
+/* ============================= */
+/* Table Container */
+/* ============================= */
+.adm-file-list-container {
+  border-radius: 6px;
+  /* Make the wrapper the scroll container so header/body stay aligned */
+  overflow: auto;
+  max-height: 220px;
+  /* matches previous tbody height */
+  scrollbar-gutter: stable;
+  /* keep layout stable when scrollbar appears */
+  background: #fff;
+}
+
+/* ============================= */
+/* Files Table */
+/* ============================= */
+.adm-files-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  table-layout: fixed;
+  /* ensure columns keep fixed widths */
+}
+
+/* ============================= */
+/* Fixed Table Header */
+/* ============================= */
+.adm-files-table thead {
+  background: #f0f4f9;
+  border-bottom: 2px solid #e0e0e0;
+}
+
+/* Stick only the header cells; table stays intact for perfect alignment */
+.adm-files-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f0f4f9;
+}
+
+/* Folder Path header: wider when visible */
+#admThFolderPath {
+  width: 28%;
+  min-width: 240px;
+}
+
+.adm-files-table th {
+  padding: 10px 8px;
+  text-align: left;
+  font-weight: 600;
+  color: #222;
+  white-space: nowrap;
+  border-right: 1px solid #e0e0e0;
+}
+
+.adm-files-table th:last-child {
+  border-right: none;
+  width: 90px;
+  /* match action cell width */
+}
+
+/* ============================= */
+/* Scrollable Table Body */
+/* ============================= */
+.adm-files-table td {
+  padding: 10px 8px;
+  color: #333;
+  border-right: 1px solid #e0e0e0;
+}
+
+.adm-files-table td:last-child {
+  border-right: none;
+}
+
+.adm-files-table tbody tr {
+  border-bottom: 1px solid #e0e0e0;
+  transition: background 0.2s ease;
+}
+
+.adm-files-table tbody tr:hover {
+  background: #f8fafd;
+}
+
+/* #region ====== Loader Section Start ====== */
+.loader-container {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  backdrop-filter: blur(2px);
+  background-color: rgba(255, 255, 255, 0.4);
+  z-index: 1000;
+}
+
+.loader {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  display: inline-block;
+  position: relative;
+  border: 4px solid #0d5cb9;
+  border-top-color: transparent;
+  animation: rotation 1s linear infinite;
+}
+
+.loader::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 4px solid #74a925;
+  border-left-color: transparent;
+  transform: translate(-50%, -50%);
+  animation: rotationBack 0.5s linear infinite;
+}
+
+@keyframes rotation {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes rotationBack {
+  to {
+    transform: translate(-50%, -50%) rotate(-360deg);
+  }
+}
+
+/* #endregion ====== Loader Section End ====== */
+
+
+.adm-btn-settings {
+  display: inline-flex;
+  align-items: center;
+  /* gap: 8px; */
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #f5f7fa;
+  border: 1px solid #d0d7de;
+  color: #24292f;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+/* Icon styling */
+.adm-settings-icon {
+  font-size: 15px;
+  line-height: 1;
+}
+
+/* Hover effect */
+.adm-btn-settings:hover {
+  background: #eaf2ff;
+  border-color: #4f8cff;
+  color: #1f4fd8;
+}
+
+/* Active / Click */
+.adm-btn-settings:active {
+  background: #dce9ff;
+  transform: scale(0.98);
+}
+
+/* Focus (Accessibility) */
+.adm-btn-settings:focus {
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(79, 140, 255, 0.3);
+}
+
+.adm-btn-close {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  width: 20px;
+  height: 20px;
+  line-height: 18px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #6b7280;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background .15s ease, color .15s ease;
+}
+
+/* Bottom-right upload toast (file/folder progress like 1/50000) */
+.adm-upload-toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 20000;
+  min-width: 320px;
+  max-width: 400px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  color: #1f2937;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 12px;
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    0 2px 4px -1px rgba(0, 0, 0, 0.06),
+    0 20px 25px -5px rgba(0, 0, 0, 0.1),
+    0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  padding: 16px;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  display: none;
+  animation: adm-toast-slide-in 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: bottom right;
+}
+
+@keyframes adm-toast-slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.95);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.adm-upload-toast.is-visible {
+  display: block;
+}
+
+.adm-upload-toast-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.adm-upload-toast-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #111827;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+
+.adm-upload-toast-close {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #9ca3af;
+  cursor: pointer;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  transition: all 0.2s ease;
+}
+
+.adm-upload-toast-close:hover {
+  background: #f3f4f6;
+  color: #4b5563;
+}
+
+.adm-upload-toast-line {
+  font-size: 13px;
+  margin: 0 0 4px 0;
+  color: #4b5563;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.adm-upload-toast-current {
+  font-size: 12px;
+  margin: 2px 0 6px 0;
+  color: #4b5563;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-height: 16px; /* reserve space to reduce height flicker */
+}
+
+.adm-upload-toast-sub {
+  font-size: 12px;
+  margin-top: 8px;
+  margin-bottom: 10px;
+  color: #6b7280;
+  font-weight: 500;
+  min-height: 16px; /* reserve space to prevent toast height flicker */
+}
+
+.adm-upload-toast-sub.is-empty {
+  visibility: hidden; /* keep height, hide text */
+}
+
+/* Upload Toast Progress Bar */
+.adm-upload-toast-progress {
+  margin-top: 0;
+  background: #e5e7eb;
+  border-radius: 999px;
+  height: 6px;
+  width: 100%;
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.adm-upload-toast-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #2563eb, #3b82f6);
+  width: 0%;
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: 999px;
+  position: relative;
+}
+
+/* Optional shimmer effect for active progress */
+.adm-upload-toast-fill::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  right: 0;
+  background: linear-gradient(90deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0.3) 50%,
+      rgba(255, 255, 255, 0) 100%);
+  transform: translateX(-100%);
+  animation: adm-progress-shimmer 1.5s infinite;
+}
+
+@keyframes adm-progress-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}

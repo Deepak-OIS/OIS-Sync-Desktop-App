@@ -1,0 +1,302 @@
+<div id="addDocumentModalOverlay" class="adm-overlay" style="display:none">
+  <!-- Loader element for modal -->
+    <div id="admLoader" class="loader-container" style="display:none;">
+      <span class="loader"></span>
+    </div>
+  
+  <div id="addDocumentModal" class="adm-modal" role="dialog" aria-modal="true" aria-labelledby="admTitle">
+    <!-- Modal Header -->
+    <div class="adm-header">
+      <div class="adm-header-top">
+                <h3 id="admTitle">File Upload | <span id="admBreadcrumb">Select a folder</span> <span id="admSelectionCounts" class="adm-selection-counts" style="display:none"></span></h3>
+        <button id="admClose" class="adm-close-btn" title="Close" aria-label="Close dialog">✕</button>
+      </div>
+      <!-- <div id="admFolderId" class="adm-folder-id">Folder ID: N/A</div> -->
+    </div>
+
+    <!-- Modal Body with Drag-Drop Zone -->
+    <div class="adm-body">
+      <!-- Top Options: Storage Selection + Selection Mode side-by-side -->
+      <div class="adm-top-options">
+        <!-- Storage Selection Section -->
+        <div class="adm-top-col">
+          <div id="admStorageSection" class="adm-storage-section">
+            <label class="adm-storage-label">Select the server to save the document</label>
+            <div id="admStorageOptions" class="adm-storage-options">
+              <div class="adm-radio-group">
+                <label class="adm-radio-label">
+                  <input type="radio" name="storageType" value="server" class="adm-radio-input" checked>
+                  <span class="adm-radio-text">Server</span>
+                </label>
+                <label class="adm-radio-label">
+                  <input type="radio" name="storageType" value="cloud" class="adm-radio-input">
+                  <span class="adm-radio-text">Google Drive</span>
+                </label>
+                <label class="adm-radio-label">
+                  <input type="radio" name="storageType" value="azure" class="adm-radio-input">
+                  <span class="adm-radio-text">Azure Storage</span>
+                </label>
+                <label class="adm-radio-label">
+                  <input type="radio" name="storageType" value="dropbox" class="adm-radio-input">
+                  <span class="adm-radio-text">Dropbox</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Selection Mode moved here -->
+        <div class="adm-top-col">
+          <div id="admSelectMode" class="adm-storage-section">
+            <label class="adm-storage-label">Selection Mode <span class="adm-drop-zone-subtext">(Including Sub Folders)</span></label>
+            <div class="adm-storage-options">
+              <div class="adm-radio-group">
+                <label class="adm-radio-label">
+                  <input type="radio" name="admUploadMode" value="files" class="adm-radio-input" checked>
+                  <span class="adm-radio-text">Files Only</span>
+                </label>
+                <label class="adm-radio-label">
+                  <input type="radio" name="admUploadMode" value="folders" class="adm-radio-input">
+                  <span class="adm-radio-text">Folders Only</span>
+                </label>
+                <label class="adm-radio-label">
+                  <input type="radio" name="admUploadMode" value="folders-with-files" class="adm-radio-input">
+                  <span class="adm-radio-text">Folders with Files</span>
+                </label>
+                <label class="adm-radio-label">
+                  <input type="radio" name="admUploadMode" value="folders-migration" class="adm-radio-input">
+                  <span class="adm-radio-text">Migration</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main two-column area: left = selectors + file list, right = file information -->
+      <div class="adm-main-columns">
+        <div class="adm-left-col">
+          <!-- Storage Selection (already present) -->
+          <!-- <div id="admStorageSection" class="adm-storage-section">
+          </div> -->
+
+          <!-- Selection Mode moved to top beside Storage Selection -->
+
+          <!-- Drop zone (already present) -->
+          <div id="admDropZone" class="adm-drop-zone" role="region" aria-label="Drag files here or click to select">
+            <div class="adm-drop-zone-content">
+              <div class="adm-drop-zone-icon">📁</div>
+              <p class="adm-drop-zone-text">Drag & drop folder Or files here</p>
+              <p class="adm-drop-zone-subtext">Supported: All file types except .exe</p>
+            </div>
+          </div>
+          <!-- Folder Tree Preview (shown when folders are dropped/selected) -->
+          <div id="admFolderTree" class="adm-folder-tree" style="display:none">
+            <div class="adm-folder-tree-header">
+              <h4 class="adm-file-list-title">Folder Structure</h4>
+              <div class="adm-folder-tree-actions">
+                <label class="adm-show-structure-label" title="Render the folder tree (may be slow for 10k+ folders)">
+                  <input type="checkbox" id="admShowStructureChk" class="adm-show-structure-chk">
+                  <span>Show Structure</span>
+                </label>
+                <button id="admExpandAllTree" type="button" class="adm-btn adm-btn-secondary" title="Expand all">Expand All</button>
+                <button id="admCollapseAllTree" type="button" class="adm-btn adm-btn-secondary" title="Collapse all">Collapse All</button>
+                <button id="admGlobalFolderSettings" type="button" class="adm-btn adm-btn-settings" title="Folder Configuration">
+                  <span class="adm-settings-icon">⚙️</span>
+                  <span class="adm-btn-text">Folder Configuration</span>
+                </button>
+              </div>
+            </div>
+            <div id="admFolderTreeContainer" class="adm-folder-tree-container"></div>
+          </div>
+
+          <!-- Upload/Migration Failures Grid (shown when failures exist) -->
+          <div id="admMigrationFailures" class="adm-migration-failures" style="display:none" aria-label="Upload failures">
+            <div class="adm-migration-failures-header">
+              <h4 id="admMigrationFailuresTitle" class="adm-file-list-title" style="margin:0;">Upload Failures</h4>
+              <div class="adm-migration-failures-header-right">
+                <div id="admMigrationFailuresPager" class="adm-file-list-pager" style="display:none" aria-label="Upload failures pagination">
+                  <button id="admMigrationFailPagerFirst" type="button" class="adm-pager-btn" title="First page" aria-label="First page" style="display: none;">⏮</button>
+                  <button id="admMigrationFailPagerPrev" type="button" class="adm-pager-btn" title="Previous page" aria-label="Previous page">◀</button>
+                  <span id="admMigrationFailPagerInfo" class="adm-pager-info"></span>
+                  <button id="admMigrationFailPagerNext" type="button" class="adm-pager-btn" title="Next page" aria-label="Next page">▶</button>
+                  <button id="admMigrationFailPagerLast" type="button" class="adm-pager-btn" title="Last page" aria-label="Last page" style="display: none;">⏭</button>
+                </div>
+                <button id="admMigrationRetryNow" type="button" class="adm-btn adm-btn-primary" title="Retry failed uploads" style="display: none;">Retry Now</button>
+              </div>
+            </div>
+            <div class="adm-migration-failures-container adm-file-list-container">
+              <table class="adm-files-table">
+                <thead>
+                  <tr>
+                    <th style="width: 50px;">Type</th>
+                    <th style="width: 220px;">Name</th>
+                    <th>Path</th>
+                    <th style="width: 320px;">Error Message</th>
+                  </tr>
+                </thead>
+                <tbody id="admMigrationFailuresBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Upload Progress (below Folder Structure, above Selected Files) -->
+          <div id="admUploadProgress" class="adm-upload-progress" style="display:none">
+            <div class="adm-progress-bar">
+              <div id="admProgressFill" class="adm-progress-fill"></div>
+            </div>
+            <p id="admProgressText" class="adm-progress-text">0%</p>
+          </div>
+
+          <!-- File List Preview -->
+          <div id="admFileList" class="adm-file-list" style="display:none">
+            <div class="adm-file-list-header">
+              <div class="adm-file-list-header-left">
+                <h4 class="adm-file-list-title">Selected Files</h4>
+              </div>
+              <div class="adm-file-list-header-right">
+                <div id="admFileListPager" class="adm-file-list-pager" style="display:none" aria-label="Selected files pagination">
+                  <button id="admPagerFirst" type="button" class="adm-pager-btn" title="First page" aria-label="First page" style="display: none;">⏮</button>
+                  <button id="admPagerPrev" type="button" class="adm-pager-btn" title="Previous page" aria-label="Previous page">◀</button>
+                  <span id="admPagerInfo" class="adm-pager-info"></span>
+                  <button id="admPagerNext" type="button" class="adm-pager-btn" title="Next page" aria-label="Next page">▶</button>
+                  <button id="admPagerLast" type="button" class="adm-pager-btn" title="Last page" aria-label="Last page" style="display: none;">⏭</button>
+                </div>
+                <label class="adm-mark-confidential-label">
+                  <input type="checkbox" id="admMarkAllConfidential" class="adm-mark-confidential-checkbox">
+                  <span>Mark all as confidential</span>
+                </label>
+              </div>
+            </div>
+            <div id="admFileListContainer" class="adm-file-list-container">
+              <table class="adm-files-table">
+                <thead>
+                  <tr>
+                    <th id="admThFolderPath" style="display:none">Folder Path</th>
+                    <th>File Name</th>
+                    <!-- <th>Folder</th> -->
+                    <th>Confidential</th>
+                    <th>Tags</th>
+                    <th>Description</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="admFilesTableBody">
+                  <!-- Files will be inserted here -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="adm-right-col">
+          <!-- File Information panel (hidden by default) -->
+          <div id="admFileInfo" class="adm-file-info" style="display:none" role="region" aria-label="File Information">
+            <div class="adm-file-info-header">
+              <h4>File Information</h4>
+              <button id="admFileInfoClose" class="adm-close-info" title="Close">✕</button>
+            </div>
+
+            <div class="adm-file-info-body">
+              <label class="adm-field-label">File Name</label>
+              <input id="admInfoFileName" type="text" class="adm-input" maxlength="100"/>
+
+              <label class="adm-field-label">Folder Path</label>
+              <div id="admInfoFolderPath" class="adm-folder-path"></div>
+
+              <label class="adm-field-label">Document Type</label>
+              <div class="adm-toggle-group">
+                <label class="adm-toggle">
+                  <input type="radio" name="admDocType" value="confidential">
+                  <span>Confidential</span>
+                </label>
+                <label class="adm-toggle">
+                  <input type="radio" name="admDocType" value="non-confidential" checked>
+                  <span>Non-Confidential</span>
+                </label>
+              </div>
+
+              <div style="margin-top:10px; margin-bottom:6px;">
+                <button id="admAddTagBtn" class="adm-btn adm-btn-secondary" type="button">+ Add Tag</button>
+              </div>
+
+              <!-- Selected Tags Display -->
+              <div id="admSelectedTagsContainer" class="adm-selected-tags-container"></div>
+
+              <label class="adm-field-label">Description</label>
+              <textarea id="admInfoDescription" class="adm-textarea" maxlength="200" rows="4" placeholder="Add a short description (max 200 characters)"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Validation Messages -->
+      <div id="admValidationMessages" class="adm-validation-messages" style="display:none"></div>
+
+      <!-- Instructions -->
+      <p class="adm-instruction">Choose files to upload into the selected folder or use drag &amp; drop. Files will be validated before upload.</p>
+    </div>
+
+    <!-- Modal Actions -->
+    <div class="adm-actions">
+      <!-- <button id="admCancel" class="adm-btn adm-btn-secondary">Cancel</button> -->
+      <div id="admFooterSpaceWarning" class="adm-footer-space-warning" style="display:none"></div>
+      <div class="adm-actions-buttons">
+        <button id="admClear" class="adm-btn adm-btn-clear">Clear</button>
+        <button id="admChoose" class="adm-btn adm-btn-primary">Upload</button>
+      </div>
+    </div>
+    <!-- Busy blocker: shown while progress is running to freeze UI (except Close/Clear) -->
+    <div id="admBusyBlocker" class="adm-busy-blocker" style="display:none" aria-hidden="true"></div>
+  </div>
+
+  <!-- Root Path Prompt (shown before scanning folders/migration) -->
+  <div id="admRootPathOverlay" class="adm-root-path-overlay" style="display:none" aria-hidden="true">
+    <div class="adm-root-path-modal" role="dialog" aria-modal="true" aria-labelledby="admRootPathTitle">
+      <div class="adm-root-path-header">
+        <h4 id="admRootPathTitle">Root Path</h4>
+        <button id="admRootPathClose" class="adm-close-btn" type="button" title="Close" aria-label="Close">✕</button>
+      </div>
+      <div class="adm-root-path-body">
+        <input id="admRootPathInput" type="text" class="adm-input" />
+        <div id="admRootPathError" class="adm-validation-messages" style="display:none"></div>
+      </div>
+      <div class="adm-root-path-actions">
+        <button id="admRootPathCancel" class="adm-btn adm-btn-secondary" type="button">Cancel</button>
+        <button id="admRootPathOk" class="adm-btn adm-btn-primary" type="button">Ok</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tag Selection Modal (separate from main modal for proper positioning) -->
+  <div id="admTagMenuOverlay" class="adm-tag-menu-overlay" style="display:none">
+    <div id="admTagMenu" class="adm-tag-menu">
+      <div class="adm-tag-menu-header">
+        <h4>Select Tags</h4>
+        <button class="adm-close-tag-menu" type="button" title="Close">✕</button>
+      </div>
+
+      <div class="adm-tag-menu-body">
+        <!-- Custom tag input -->
+        <div class="adm-custom-tag-section">
+          <label class="adm-field-label">Add Custom Tag</label>
+          <div class="adm-custom-tag-input-group">
+            <input id="admCustomTagInput" type="text" class="adm-input" placeholder="Type tag name..." />
+            <button id="admAddCustomTagBtn" class="adm-btn adm-btn-icon" type="button" title="Add custom tag">+</button>
+          </div>
+        </div>
+        <!-- Search Box -->
+        <div class="adm-search-section">
+            <input id="admTagSearchInput" type="text" class="adm-input adm-tag-search" placeholder="🔍 Search tags..." />
+        </div>
+        <!-- Available tags checkboxes -->
+        <div id="admAvailableTagsList" class="adm-tags-list"></div>
+      </div>
+
+      <div class="adm-tag-menu-footer">
+        <button id="admTagMenuCancel" class="adm-btn adm-btn-secondary" type="button">Cancel</button>
+        <button id="admTagMenuSubmit" class="adm-btn adm-btn-primary" type="button">Submit</button>
+      </div>
+    </div>
+  </div>
+</div>

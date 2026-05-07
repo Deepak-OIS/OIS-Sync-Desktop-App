@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Viewer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            overflow: hidden;
+        }
+
+        .pdf-container {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .pdf-header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 12px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            z-index: 10;
+        }
+
+        .pdf-header-left {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .back-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: transform 0.2s;
+        }
+
+        .back-btn:hover {
+            transform: translateX(-2px);
+        }
+
+        .file-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            max-width: 400px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .pdf-viewer-frame {
+            flex: 1;
+            width: 100%;
+            border: none;
+            background: white;
+        }
+
+        .loading {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 20px;
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .error-icon {
+            font-size: 64px;
+        }
+
+        .error-message {
+            font-size: 18px;
+            font-weight: 500;
+        }
+
+        .error-details {
+            font-size: 14px;
+            opacity: 0.9;
+            max-width: 600px;
+        }
+    </style>
+</head>
+<body>
+    <div class="pdf-container">
+        <div class="pdf-header">
+            <div class="pdf-header-left">
+                <button class="back-btn" onclick="goBack()">
+                    ← Back
+                </button>
+                <div class="file-name" id="fileName">Loading...</div>
+            </div>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <div>Loading PDF...</div>
+        </div>
+
+        <div class="error" id="error" style="display: none;">
+            <div class="error-icon">⚠️</div>
+            <div class="error-message">Failed to load PDF</div>
+            <div class="error-details" id="errorDetails"></div>
+            <button class="back-btn" onclick="goBack()">Go Back</button>
+        </div>
+
+        <iframe id="pdfFrame" class="pdf-viewer-frame" style="display: none;"></iframe>
+    </div>
+
+    <script>
+        const path = require('path');
+        const fs = require('fs');
+
+        // Get context from sessionStorage
+        const contextData = sessionStorage.getItem('pdfViewerContext');
+        if (!contextData) {
+            showError('No PDF context found');
+        } else {
+            try {
+                const context = JSON.parse(contextData);
+                loadPDF(context);
+            } catch (err) {
+                showError('Failed to parse PDF context: ' + err.message);
+            }
+        }
+
+        async function loadPDF(context) {
+            const { filePath, docId, fileName } = context;
+            
+            // Update file name
+            document.getElementById('fileName').textContent = fileName || 'PDF Document';
+
+            try {
+                // Check if file exists
+                if (!fs.existsSync(filePath)) {
+                    throw new Error(`File not found: ${filePath}`);
+                }
+
+                // Read the PDF file
+                const pdfData = fs.readFileSync(filePath);
+                const blob = new Blob([pdfData], { type: 'application/pdf' });
+                const blobUrl = URL.createObjectURL(blob);
+
+                // Load in iframe
+                const iframe = document.getElementById('pdfFrame');
+                iframe.src = blobUrl;
+                
+                // Show iframe when loaded
+                iframe.onload = () => {
+                    document.getElementById('loading').style.display = 'none';
+                    iframe.style.display = 'block';
+                };
+
+                iframe.onerror = () => {
+                    showError('Failed to display PDF in viewer');
+                };
+
+            } catch (err) {
+                console.error('PDF load error:', err);
+                showError(err.message);
+            }
+        }
+
+        function showError(message) {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('pdfFrame').style.display = 'none';
+            document.getElementById('error').style.display = 'flex';
+            document.getElementById('errorDetails').textContent = message;
+        }
+
+        function goBack() {
+            const contextData = sessionStorage.getItem('pdfViewerContext');
+            if (contextData) {
+                try {
+                    const context = JSON.parse(contextData);
+                    if (context.returnUrl) {
+                        window.location.href = context.returnUrl;
+                        return;
+                    }
+                } catch (err) {
+                    console.warn('Failed to parse return URL:', err);
+                }
+            }
+            // Fallback
+            window.location.href = './explorer.html';
+        }
+
+        // Clean up blob URL on page unload
+        window.addEventListener('beforeunload', () => {
+            const iframe = document.getElementById('pdfFrame');
+            if (iframe.src.startsWith('blob:')) {
+                URL.revokeObjectURL(iframe.src);
+            }
+        });
+    </script>
+</body>
+</html>

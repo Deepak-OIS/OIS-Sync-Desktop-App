@@ -1,0 +1,43 @@
+# Dependencies
+node_modules/
+src/pdf-viewer/node_modules/
+
+# Build outputs (will be regenerated)
+dist/
+src/pdf-viewer/dist/
+out/
+build/
+
+# Angular build cache
+.angular/
+src/pdf-viewer/.angular/
+
+# Environment files (keep local configs private)
+.env
+env/local.json
+#env/active.json
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-error.log*
+
+# Electron build artifacts
+out/
+release/
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
+
+# Lock files (optional - uncomment if you want to commit them)
+# package-lock.json

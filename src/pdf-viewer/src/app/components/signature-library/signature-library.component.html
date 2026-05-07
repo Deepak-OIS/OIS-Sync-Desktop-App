@@ -1,0 +1,31 @@
+<div class="signature-library-container">
+    <div class="header">
+        <h3>Saved Signatures</h3>
+        <p>Select a signature to use</p>
+    </div>
+
+    <div class="signatures-grid" *ngIf="signatures.length > 0">
+        <div *ngFor="let signature of signatures" class="signature-item" (click)="selectSignature(signature)">
+            <img [src]="signature.data" alt="Signature">
+            <button class="delete-btn" (click)="deleteSignature(signature.id, $event)" title="Delete signature">
+                ✕
+            </button>
+            <div class="signature-info">
+                <span class="signature-type">{{ signature.type === 'draw' ? '✍️ Drawn' : '🔤 Text' }}</span>
+                <span class="signature-name" *ngIf="signature.name">{{ signature.name }}</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="empty-state" *ngIf="signatures.length === 0">
+        <div class="empty-icon">📝</div>
+        <h4>No Saved Signatures</h4>
+        <p>Create a signature using the Draw or Text options</p>
+    </div>
+
+    <div class="actions">
+        <button class="btn btn-secondary" (click)="cancel()">
+            Cancel
+        </button>
+    </div>
+</div>

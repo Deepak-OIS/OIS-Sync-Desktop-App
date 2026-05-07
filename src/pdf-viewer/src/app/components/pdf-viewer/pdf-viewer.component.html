@@ -1,0 +1,430 @@
+<div class="main-layout" (click)="onDocumentClick($event)">
+    <!-- Top Toolbar -->
+    <div class="top-toolbar">
+        <div class="toolbar-left">
+            <button class="tool-btn" [class.active]="showThumbnails" (click)="showThumbnails = !showThumbnails">
+                <span class="icon">⊞</span> Thumbnail
+            </button>
+        </div>
+
+        <div class="toolbar-center">
+            <button class="tool-btn" [class.active]="currentTool === 'draw'" (click)="setTool('draw', $event)">
+                <span class="icon">✏️</span> Pen
+            </button>
+            <button class="tool-btn" [class.active]="currentTool === 'text'" (click)="setTool('text', $event)">
+                <span class="icon">A</span> Text
+            </button>
+            <!-- <button class="tool-btn" [class.active]="currentTool === 'eraser'" (click)="setTool('eraser', $event)"
+                title="Delete Objects">
+                <span class="icon">🧹</span> Eraser
+            </button> -->
+            <button class="tool-btn" [class.active]="currentTool === 'highlight'"
+                (click)="setTool('highlight', $event)">
+                <span class="icon">🖍️</span> Highlight
+            </button>
+            <button class="tool-btn" [class.active]="currentTool === 'rectangle'"
+                (click)="setTool('rectangle', $event)">
+                <span class="icon">⬜</span> Rectangle
+            </button>
+            <button class="tool-btn" [class.active]="currentTool === 'select'" (click)="setTool('select', $event)">
+                <span class="icon">👆</span> Select
+            </button>
+
+            <div class="separator"></div>
+
+            <button class="tool-btn" (click)="undo()" [disabled]="history.length === 0" title="Undo">
+                <span class="icon">⟲</span> Undo
+            </button>
+            <button class="tool-btn" (click)="redo()" [disabled]="redoStack.length === 0" title="Redo">
+                <span class="icon">⟳</span> Redo
+            </button>
+
+            <div class="separator"></div>
+
+            <button class="tool-btn" (click)="togglePresentationMode()" title="Presentation Mode">
+                <span class="icon">🖥️</span> Present
+            </button>
+
+            <div class="separator"></div>
+
+            <div class="signature-dropdown">
+                <button class="tool-btn" [class.active]="currentTool === 'signature' || showSignatureMenu"
+                    (click)="toggleSignatureMenu()">
+                    <span class="icon">✍️</span> sign
+                </button>
+                <div class="dropdown-menu" *ngIf="showSignatureMenu">
+                    <button class="dropdown-item" (click)="selectSignatureMode('draw')">Draw Signature</button>
+                    <button class="dropdown-item" (click)="selectSignatureMode('font')">Type Signature</button>
+                    <button class="dropdown-item" (click)="selectSignatureMode('library')">Get Saved Signature</button>
+                </div>
+            </div>
+
+            <div class="signature-dropdown">
+                <button class="tool-btn" [class.active]="showWatermarkMenu" (click)="toggleWatermarkMenu()" title="Watermark">
+                    <span class="icon">©️</span> Watermark
+                </button>
+                <div class="dropdown-menu" *ngIf="showWatermarkMenu">
+                    <button class="dropdown-item" (click)="openWatermarkModal()">Add Watermark</button>
+                    <button class="dropdown-item" (click)="fetchSavedWatermark()">Get Saved Watermark</button>
+                </div>
+            </div>
+            <button class="tool-btn" (click)="fetchCompanySeal()" title="Fetch Company Seal">
+                <span class="icon">💮</span> Company Seal
+            </button>
+
+            <button class="tool-btn warning" (click)="clearAll()">
+                <span class="icon reset-icon">🔄</span> Reset
+            </button>
+        </div>
+
+        <div class="toolbar-right">
+            <button class="btn btn-sm btn-download" (click)="downloadPdf()" title="Download">
+                <span class="icon">⬇</span>
+                Download
+            </button>
+
+            <button class="btn btn-sm btn-save" (click)="savePdf()" title="Save">
+                <span class="icon">✔</span>
+                Save
+            </button>
+
+            <button class="btn btn-sm btn-back" (click)="goBack()" title="Back">
+                <span class="icon">←</span>
+                Back
+            </button>
+        </div>
+    </div>
+
+    <!-- Properties Bar (Context Sensitive) -->
+
+
+    <div class="content-wrapper">
+        <!-- Sidebar -->
+        <div class="sidebar" *ngIf="showThumbnails && !isPresentationMode">
+            <div class="thumbnails-container">
+                <div *ngIf="isGeneratingThumbnails" class="loading-thumbnails">
+                    <div class="spinner-small"></div>
+                    <span>Loading...</span>
+                </div>
+                <div *ngFor="let thumb of thumbnails" class="thumbnail-item" [class.active]="thumb.page === currentPage"
+                    (click)="jumpToPage(thumb.page)" [attr.id]="'thumb-page-' + thumb.page">
+                    <img [src]="thumb.src" [alt]="'Page ' + thumb.page">
+                    <span class="page-number">{{ thumb.page }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Canvas Area -->
+        <div class="main-area">
+            <div #scrollContainer class="scroll-container" (scroll)="onMainScroll()">
+                <div class="canvas-wrapper page-wrapper" *ngFor="let page of pages" [attr.data-page]="page"
+                    style="margin-bottom: 20px; position: relative;">
+                    <div class="page-header"
+                        style="text-align: center; color: #666; font-size: 12px; margin-bottom: 5px;">
+                        Page {{ page }}
+                    </div>
+                    <div class="canvas-stack" style="position: relative; display: inline-block;">
+                        <canvas #pdfCanvas></canvas>
+                        <!-- Overlay must match canvas size -->
+                        <div class="canvas-overlay" (mousedown)="onCanvasMouseDown($event, page)"
+                            (mousemove)="onCanvasMouseMove($event, page)" (mouseup)="onCanvasMouseUp($event, page)">
+                            <canvas #signatureCanvas></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Input needs to be relative to the page -->
+                    <div *ngIf="showAnnotationInput && currentPage === page" class="annotation-input-wrapper"
+                        [style.left.px]="annotationInputPos.x" [style.top.px]="annotationInputPos.y">
+                        <input #annotationInput type="text" [(ngModel)]="annotationText"
+                            (blur)="onAnnotationInputBlur()" (keydown.enter)="onAnnotationInputBlur()"
+                            class="floating-input" placeholder="Type here..." autofocus [style.color]="selectedColor"
+                            [style.font-size.px]="fontSize">
+                    </div>
+
+                    <!-- Selection Context Menu (Floating) -->
+                    <div class="floating-menu vertical" *ngIf="selectedItem && selectedItem.page === page"
+                        [style.left.px]="selectedItem.x + (selectedItem.width || 0) + 10"
+                        [style.top.px]="selectedItem.y" (mousedown)="$event.stopPropagation()">
+
+                        <div class="fm-row" style="justify-content: space-between; margin-bottom: 4px;">
+                            <span style="font-weight: bold; font-size: 11px;">Properties</span>
+                            <button class="icon-btn warning" (click)="deleteSelected()" title="Delete"
+                                style="width: 20px; height: 20px; font-size: 10px;">❌</button>
+                        </div>
+                        <div class="fm-divider"></div>
+
+
+
+                        <!-- Rectangle/Pen/Highlight/Path/Signature Properties -->
+                        <ng-container
+                            *ngIf="selectedItemType && ['rectangle', 'pen', 'highlight', 'redaction', 'path', 'signature'].includes(selectedItemType)">
+                            <!-- Color: Hide for company seal -->
+                            <div class="fm-row" *ngIf="!(selectedItemType === 'signature' && selectionOrigin === 'seal')">
+                                <input type="color" [(ngModel)]="selectedItem.color" (ngModelChange)="redrawCanvas()"
+                                    class="fm-color-input" title="Color">
+                            </div>
+
+                            <!-- Line Width / Size -->
+                            <div class="fm-row" *ngIf="selectedItem.lineWidth !== undefined">
+                                <label>━</label>
+                                <input type="range" min="1" max="50" [(ngModel)]="selectedItem.lineWidth"
+                                    (ngModelChange)="redrawCanvas()" class="fm-range">
+                            </div>
+
+                            <!-- Opacity -->
+                            <div class="fm-row" *ngIf="selectedItem.opacity !== undefined">
+                                <label>◐</label>
+                                <input type="range" min="0.1" max="1.0" step="0.1" [(ngModel)]="selectedItem.opacity"
+                                    (ngModelChange)="redrawCanvas()" class="fm-range">
+                            </div>
+
+                            <!-- Fill Color (Rectangle Only) -->
+                            <div class="fm-row" *ngIf="selectedItemType === 'rectangle'">
+                                <label title="Fill">■</label>
+                                <select [(ngModel)]="selectedItem.fillColor" (ngModelChange)="redrawCanvas()"
+                                    class="fm-select">
+                                    <option value="transparent">None</option>
+                                    <option value="#ffffff">White</option>
+                                    <option value="#ff0000">Red</option>
+                                    <option value="#00ff00">Green</option>
+                                    <option value="#0000ff">Blue</option>
+                                    <option value="#ffff00">Yellow</option>
+                                </select>
+                            </div>
+                        </ng-container>
+
+                        <!-- Text/Watermark Properties -->
+                        <ng-container *ngIf="selectedItemType === 'annotation' || selectedItemType === 'watermark'">
+                            <div class="fm-row">
+                                <label>A</label>
+                                <input type="number" min="8" max="200" [(ngModel)]="selectedItem.size"
+                                    (ngModelChange)="redrawCanvas()" class="fm-input-num">
+                            </div>
+                            <div class="fm-row">
+                                <input type="color" [(ngModel)]="selectedItem.color" (ngModelChange)="redrawCanvas()"
+                                    class="fm-color-input">
+                            </div>
+                        </ng-container>
+
+                        <!-- Rotation Control (Signature/Rectangle/Text/Highlight/Redaction/Watermark) -->
+                        <div class="fm-row"
+                            *ngIf="selectedItemType && ['signature', 'rectangle', 'annotation', 'highlight', 'redaction', 'path', 'watermark'].includes(selectedItemType)">
+                            <label title="Rotate">⟳</label>
+                            <input type="range" min="0" max="360" [(ngModel)]="selectedItem.rotation"
+                                (ngModelChange)="redrawCanvas()" class="fm-range"
+                                title="{{ selectedItem.rotation || 0 }}°">
+                        </div>
+                    </div>
+
+
+
+
+                </div>
+            </div>
+
+            <!-- Bottom Floating Controls -->
+            <div class="bottom-controls" *ngIf="!isPresentationMode">
+                <button class="icon-btn" (click)="zoomOut()">−</button>
+                <span class="zoom-indicator">{{ (scale * 100).toFixed(0) }}%</span>
+                <button class="icon-btn" (click)="zoomIn()">+</button>
+                <div class="divider"></div>
+                <!-- Optional navigation buttons -->
+                <button class="icon-btn" (click)="jumpToPage(currentPage - 1)" [disabled]="currentPage <= 1">←</button>
+                <span class="page-indicator">{{ currentPage }} / {{ totalPages }}</span>
+                <button class="icon-btn" (click)="jumpToPage(currentPage + 1)"
+                    [disabled]="currentPage >= totalPages">→</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tool Properties Floating Menu (Global) -->
+    <div class="floating-menu tool-properties" [style.left.px]="toolMenuPos.x" [style.top.px]="toolMenuPos.y"
+        *ngIf="(currentTool === 'draw' || currentTool === 'highlight' || currentTool === 'text' || currentTool === 'rectangle' || currentTool === 'eraser') && !selectedItem">
+
+        <!-- Pen / Highlight -->
+        <ng-container *ngIf="['draw', 'highlight'].includes(currentTool)">
+            <div class="fm-row">
+                <label title="Thickness">━</label>
+                <input type="range" min="1" max="50" [(ngModel)]="lineWidth" class="fm-range" title="{{ lineWidth }}px">
+            </div>
+            <div class="fm-row">
+                <label title="Opacity">◐</label>
+                <input type="range" min="0.1" max="1.0" step="0.1" [(ngModel)]="opacity" class="fm-range"
+                    title="{{ opacity }}">
+            </div>
+            <div class="fm-row">
+                <input type="color" [(ngModel)]="selectedColor" title="Color" class="fm-color-input">
+            </div>
+        </ng-container>
+
+        <!-- Text -->
+        <ng-container *ngIf="currentTool === 'text'">
+            <div class="fm-row">
+                <label>A</label>
+                <input type="number" min="8" max="72" [(ngModel)]="fontSize" class="fm-input-num">
+            </div>
+            <div class="fm-row">
+                <input type="color" [(ngModel)]="selectedColor" title="Text Color" class="fm-color-input">
+            </div>
+        </ng-container>
+
+        <!-- Rectangle -->
+        <ng-container *ngIf="currentTool === 'rectangle'">
+            <div class="fm-row">
+                <label title="Stroke">━</label>
+                <input type="range" min="1" max="20" [(ngModel)]="lineWidth" class="fm-range">
+            </div>
+            <div class="fm-row">
+                <input type="color" [(ngModel)]="selectedColor" title="Stroke Color" class="fm-color-input">
+            </div>
+            <div class="fm-row">
+                <label title="Fill">■</label>
+                <select [(ngModel)]="selectedFillColor" class="fm-select">
+                    <option value="transparent">None</option>
+                    <option value="#ffffff">White</option>
+                    <option value="#ff0000">Red</option>
+                    <option value="#00ff00">Green</option>
+                    <option value="#0000ff">Blue</option>
+                    <option value="#ffff00">Yellow</option>
+                </select>
+            </div>
+        </ng-container>
+
+        <ng-container *ngIf="currentTool === 'eraser'">
+            <div class="fm-row">
+                <label title="Eraser Size">⌫</label>
+                <input type="range" min="10" max="100" [(ngModel)]="eraserSize" class="fm-range">
+            </div>
+        </ng-container>
+    </div>
+
+    <!-- Selection Context Menu (Floating) -->
+
+
+    <!-- Modals (Signature, etc) -->
+    <div class="modal-overlay" *ngIf="signatureMode !== 'none'" (click)="closeSignatureMode()">
+        <div class="modal-content" (click)="$event.stopPropagation()">
+            <app-signature-pad *ngIf="signatureMode === 'draw'" (signatureCreated)="onSignatureGenerated($event)"
+                (cancelled)="closeSignatureMode()">
+            </app-signature-pad>
+
+            <app-font-signature *ngIf="signatureMode === 'font'" (signatureCreated)="onSignatureGenerated($event)"
+                (cancelled)="closeSignatureMode()">
+            </app-font-signature>
+
+            <app-signature-library *ngIf="signatureMode === 'library'"
+                (signatureSelected)="onSignatureGenerated($event)" (cancelled)="closeSignatureMode()">
+            </app-signature-library>
+        </div>
+    </div>
+
+    <!-- Watermark Modal -->
+    <div class="modal-overlay" *ngIf="showWatermarkModal" (click)="closeWatermarkModal()">
+        <div class="modal-content watermark-modal" (click)="$event.stopPropagation()">
+            <h3>Add Watermark</h3>
+
+            <div class="form-group">
+                <label>Text</label>
+                <input type="text" [(ngModel)]="watermarkText" placeholder="e.g. CONFIDENTIAL" class="form-input">
+            </div>
+
+            <div class="form-group">
+                <label>Rotation ({{ watermarkRotation }}°)</label>
+                <input type="range" min="0" max="360" [(ngModel)]="watermarkRotation">
+            </div>
+
+            <div class="form-group">
+                <label>Opacity ({{ watermarkOpacity }})</label>
+                <input type="range" min="0.1" max="1.0" step="0.1" [(ngModel)]="watermarkOpacity">
+            </div>
+
+            <div class="form-group">
+                <label>Size ({{ watermarkSize }}px)</label>
+                <input type="range" min="20" max="200" [(ngModel)]="watermarkSize">
+            </div>
+
+            <div class="form-group">
+                <label>Color</label>
+                <input type="color" [(ngModel)]="watermarkColor">
+            </div>
+
+            <div class="modal-actions" style="margin-top: 20px; display: flex; justify-content: flex-end; gap: 10px; flex-wrap: nowrap;">
+                <button class="custom-btn btn-sm btn-danger" (click)="closeWatermarkModal()">Cancel</button>
+                <button class="custom-btn btn-sm btn-save" (click)="saveWatermarkToServer()">Save Watermark</button>
+                <button class="custom-btn btn-sm btn-download" (click)="applyWatermark()">Apply</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Page Selection Dialog -->
+    <div class="modal-overlay" *ngIf="showPageSelectionDialog" (click)="cancelSignaturePlacement()">
+        <div class="page-selection-dialog" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+            <h3 id="placementDialogTitle">{{ placementTitle }}</h3>
+
+            <!-- Signature/Seal Options Preview -->
+            <div class="choice-preview" *ngIf="selectionOptions && selectionOptions.length">
+                <div class="choice-header">
+                    <p class="choice-label">
+                        Select {{ selectionOrigin === 'seal' ? 'seal' : 'signature' }} to place
+                    </p>
+                </div>
+                <div class="carousel-row" style="position: relative; display: flex; align-items: center; justify-content: center; width: 100%; margin: 12px 0 10px;">
+                    <button type="button" class="carousel-btn" (click)="prevSignatureOption()" aria-label="Previous option" style="position: absolute; left: 6px; top: 50%; transform: translateY(-50%);">‹</button>
+                    <div class="carousel-viewport" style="overflow: hidden; max-width: 260px; min-width: 220px; margin: 0 auto;">
+                        <div class="preview-track" [style.transform]="previewTrackTransform" style="display: flex; gap: 10px; padding: 2px; transition: transform 0.2s ease;">
+                            <div
+                                class="thumb"
+                                *ngFor="let img of selectionOptions; let i = index"
+                                [class.selected]="i === selectedOptionIndex"
+                                (click)="chooseSignatureOption(i)"
+                                [attr.aria-selected]="i === selectedOptionIndex"
+                                style="border-radius: 10px; background: #fff; cursor: pointer; width: 120px; flex: 0 0 120px; box-shadow: 0 1px 2px rgba(0,0,0,0.04);">
+                                <div class="thumb-image-wrap" style="position: relative; padding: 8px; border-bottom: 1px dashed #efefef; display: flex; align-items: center; justify-content: center;">
+                                    <img [src]="img" [alt]="(selectionOrigin === 'seal' ? 'Seal' : 'Signature') + ' ' + (i + 1)" style="display: block; height: 60px; width: auto; object-fit: contain; max-width: 100px;">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" class="carousel-btn" (click)="nextSignatureOption()" aria-label="Next option" style="position: absolute; right: 6px; top: 50%; transform: translateY(-50%);">›</button>
+                </div>
+            </div>
+
+            <p class="dialog-subtitle">Choose where to place it</p>
+
+            <div class="dialog-buttons" role="group" aria-label="Placement options">
+                <button class="dialog-btn primary" (click)="placeSignatureNormally()">
+                    <span class="icon">📄</span>
+                    <span class="btn-text">
+                        <strong>Current Page Only</strong>
+                        <small>Page {{ currentPage }}</small>
+                    </span>
+                </button>
+
+                <button class="dialog-btn primary" (click)="placeSignatureOnAllPages()">
+                    <span class="icon">📚</span>
+                    <span class="btn-text">
+                        <strong>All Pages</strong>
+                        <small>{{ totalPages }} pages</small>
+                    </span>
+                </button>
+            </div>
+
+            <button class="dialog-btn secondary" (click)="cancelSignaturePlacement()">
+                Cancel
+            </button>
+        </div>
+    </div>
+
+    <!-- Exit Presentation Button -->
+    <div class="presentation-controls" *ngIf="isPresentationMode"
+        style="position: fixed; top: 20px; right: 20px; z-index: 1000;">
+        <button class="action-btn" (click)="togglePresentationMode()"
+            style="background: rgba(0,0,0,0.6); color: white; border: 1px solid rgba(255,255,255,0.2);">
+            <span class="icon">✕</span> Exit Presentation
+        </button>
+    </div>
+</div>
+
+    <div id="page-loader" class="loader-container" *ngIf="isShowingLoading">
+      <span class="loader"></span>
+    </div>

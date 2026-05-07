@@ -1,0 +1,126 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Strict Content Security Policy Without HTTP -->
+  <!-- <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' https: data:; script-src 'self' 'unsafe-inline'; connect-src 'self' https: http://192.168.1.145; img-src 'self' data: https:;" /> -->
+  <!-- For Client Enable http -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' https: http: data:; script-src 'self' 'unsafe-inline' https: http:; connect-src 'self' https: http:; img-src 'self' data: https: http:;" />
+  <title>OIS Sync – Login</title>
+  <link rel="stylesheet" href="login.css" />
+</head>
+<body>
+  <div class="login-wrapper">
+    <div class="login-left">
+      <img src="../../assets/oislogo.png" class="logo" />
+      <!-- <img src="../../assets/arabian-logo.svg" class="logo" /> -->
+      <h1>Welcome to <span class="highlight"> <br><span style="color:white">OIS</span> SYNC</span></h1>
+   <p>Sign in once to securely access all your documents and connected services.</p>
+
+      <div class="login-left-footer">
+        <strong>Powered by OIS &copy; <span id="year"></span> |  <span id="appVersion">-</span></strong>
+      </div>
+      
+    </div>
+
+    <div class="login-right">
+      <img src="../../assets/logo.png" class="logo" />
+      <div class="login-box">
+        <div class="tabs">
+          <button id="emailTab" class="active" type="button">Email</button>
+          <button id="userIdTab" type="button">User ID</button>
+          <button id="mobileTab" type="button">Mobile</button>
+        </div>
+        <div id="loginMessage" class="login-message hidden" role="status" aria-live="polite"></div>
+
+        <form id="loginForm" class="login-form">
+          <!-- Identifier inputs (only one shown at a time) -->
+          <div id="emailInputGroup" class="input-with-icon email-input">
+            <input type="email" id="email" placeholder="Enter your email" autocomplete="username" required  />
+            <div id="emailError" class="field-error" aria-live="polite"></div>
+          </div>
+
+          <div id="userIdInputGroup" class="input-with-icon userid-input hidden">
+            <input type="text" id="userId" placeholder="Enter User id" autocomplete="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9]{3,20}" />
+            <div id="userIdError" class="field-error" aria-live="polite"></div>
+          </div>
+
+          <div id="mobileInputGroup" class="input-with-icon mobile-input hidden">
+            <input type="tel" id="mobile" placeholder="Enter Your Mobile Number" autocomplete="tel" inputmode="numeric" minlength="7" maxlength="15" pattern="[0-9]{7,15}" />
+            <div id="mobileError" class="field-error" aria-live="polite"></div>
+          </div>
+
+            <div class="input-with-icon password-input">
+              <input type="password" id="password" placeholder="Enter your password" required />
+              <button type="button" class="password-toggle" id="passwordToggle">
+                <!-- Eye icon SVG -->
+                <svg viewBox="0 0 24 24">
+                  <path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>
+                </svg>
+              </button>
+            </div>
+          <div class="captcha-container">
+            <div class="captcha-display">
+              <span id="captchaCode">djqP3q</span>
+              <button type="button" id="refreshCaptcha" class="refresh-btn">↻</button>
+            </div>
+            <input type="text" id="captchaInput" placeholder="Enter CAPTCHA"  required />
+          </div>
+
+          <label class="remember-me">
+            <input type="checkbox" id="rememberMe" />
+            <span>Remember me</span>
+          </label>
+          <button type="submit" class="login-btn">Log In</button>
+          <div class="login-helpdesk" aria-label="Helpdesk contact">
+            Need help? Contact us at:
+            <a href="mailto:erphelpdesk@arabian-industries.net">erphelpdesk@arabian-industries.net</a>
+          </div>
+        </form>
+
+        <!-- <div id="qrSection" class="qr-section hidden">
+          <video id="qrVideo" autoplay></video>
+          <p>Scan QR code from your mobile app to log in</p>
+        </div> -->
+      </div>
+
+      <div class="login-right-footer" aria-label="Application version">
+          <span class="authorized-text">* Authorized users only</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Global error handler to prevent white screen
+    window.addEventListener('error', function(e) {
+      console.error('Global error caught:', e.error);
+      e.preventDefault();
+      return false;
+    });
+    
+    window.addEventListener('unhandledrejection', function(e) {
+      console.error('Unhandled promise rejection:', e.reason);
+      e.preventDefault();
+    });
+    
+  // Password visibility toggle
+  document.addEventListener('DOMContentLoaded', function() {
+    const passwordToggle = document.getElementById('passwordToggle');
+    const passwordInput = document.getElementById('password');
+    const passwordToggleSvg = passwordToggle.querySelector('svg');
+    const eyeSlashSVG = `<path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46C3.08 8.3 1.78 10.02 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"/>`;
+    const eyeSVG = `<path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/>`;
+    passwordToggle.addEventListener('click', function() {
+      const isPassword = passwordInput.type === 'password';
+      passwordInput.type = isPassword ? 'text' : 'password';
+      passwordToggleSvg.innerHTML = isPassword ? eyeSlashSVG : eyeSVG;
+      passwordToggle.style.color = isPassword ? '#0057b8' : '#999';
+    });
+  });
+  </script>
+  <script src="login.js"></script>
+  <script src="qr.js"></script>
+</body>
+</html>

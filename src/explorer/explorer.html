@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Strict Content Security Policy Without HTTP -->
+  <!-- <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self' 'unsafe-inline' https: data:;
+                 script-src 'self' 'unsafe-inline' https:;
+                 connect-src 'self' https:;
+                 img-src 'self' data: https:;" /> -->
+  <!-- For Client Enable http -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' https: http: data:;
+          script-src 'self' 'unsafe-inline' https: http:;
+          connect-src 'self' https: http:;
+          img-src 'self' data: https: http:;" />
+  <title>OIS Sync</title>
+  <link rel="stylesheet" href="../../node_modules/@progress/kendo-theme-default/dist/default-main.css" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <header class="app-header">
+    <div class="logo-section">
+      <img src="../../assets/logo.png" alt="NexaVault Logo" class="logo">
+      <div class="logo-text">
+        <h1 class="app-name"><span class="blue">OIS</span><span class="green"> SYNC</span></h1>
+        <span class="app-version" id="appVersion"></span>
+      </div>
+    </div>
+
+    <div class="global-search-container">
+      <div class="search-box">
+        <div class="search-input-container">
+          <!-- Date icon as part of the container -->
+          <button id="dateRangeIcon" class="date-range-icon-inline" title="Select Date Range">
+            <span class="date-range-icon-symbol">📅</span>
+          </button>
+
+          <div id="searchChips" class="search-chips"></div>
+          <input type="text" id="globalSearch" placeholder="Search..." autocomplete="off" class="search-input" />
+        </div>
+        <div id="searchOptions" class="search-options">
+          <div class="search-option" data-type="name">
+            <span class="option-label">Search By Name:</span>
+            <span class="option-value" id="searchByName"></span>
+          </div>
+          <div class="search-option" data-type="content">
+            <span class="option-label">Search By Document Content:</span>
+            <span class="option-value" id="searchByContent"></span>
+          </div>
+          <div class="search-option" data-type="number">
+            <span class="option-label">Search By Document Number:</span>
+            <span class="option-value" id="searchByNumber"></span>
+          </div>
+          <div class="search-option" data-type="tags">
+            <span class="option-label">Search By Meta Tags:</span>
+            <span class="option-value" id="searchByTags"></span>
+          </div>
+          <div class="search-option" data-type="type">
+            <span class="option-label">Search By Document Extension:</span>
+            <span class="option-value" id="searchByType"></span>
+          </div>
+        </div>
+        <div id="searchResults" class="search-results">
+          <!-- Results will be inserted here by JavaScript -->
+        </div>
+        <button id="globalSearchBtn" class="search-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
+      </div>
+      <div id="searchChips" class="search-chips"></div>
+    </div>
+
+    <div class="header-actions">
+
+      <button id="openWebBtn" class="open-web-btn" title="Open Web">
+        <span class="open-web-icon">🌐</span>
+        <span class="open-web-label">View Online</span>
+      </button>
+      <div class="company-select-wrapper">
+        <select id="companyDropdown" class="company-dropdown">
+          <option>Loading...</option>
+        </select>
+      </div>
+
+      <!-- Background Task Indicator -->
+      <div id="migrationTaskIndicator" class="migration-banner hidden">
+        <div class="migration-banner-icon">📂</div>
+        <div class="migration-banner-content">
+          <div class="migration-banner-state">
+            <span class="migration-banner-text">Migration in progress...</span>
+            <span id="migrationBannerPercent" class="migration-banner-percent">0%</span>
+          </div>
+          <div class="migration-banner-progress-wrap">
+            <div id="migrationBannerBar" class="migration-banner-bar"></div>
+          </div>
+        </div>
+      </div>
+      <button id="profileAvatar" class="profile-avatar" type="button" aria-label="User menu" title="Account"></button>
+    </div>
+
+    <!-- Migration Status Detail Popup -->
+    <div id="migrationStatusPopup" class="migration-status-popup hidden">
+      <div class="msp-header">
+        <span>Migration Details</span>
+        <button id="closeMigrationStatus" class="msp-close">&times;</button>
+      </div>
+      <div class="msp-body">
+        <div class="msp-state">
+          <span id="mspStatusText">Processing folders...</span>
+          <span id="mspPercent">30%</span>
+        </div>
+        <div class="msp-progress-container">
+          <div id="mspProgressBar" class="msp-progress-bar"></div>
+        </div>
+        <p class="msp-subtext">You can safely close this window; the migration will continue in the background.</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-layout">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="folder-search">
+        <input type="text" id="folderSearch" placeholder="🔍 Search folders..." />
+      </div>
+      <div id="loading">Loading folders...</div>
+      <div id="folderContainer" class="folder-container"></div>
+    </aside>
+
+    <!-- Toggle button -->
+    <!-- Sidebar Toggle + Resize Handle -->
+    <button class="sidebar-toggle-btn" id="sidebarToggleBtn" title="Double-click to hide · Drag to resize"
+      aria-label="Resize or hide folder panel"></button>
+    <!-- <button class="sidebar-toggle-btn" id="sidebarToggleBtn" title="Hide folder panel" aria-label="Hide folder panel">
+    <svg id="sidebarToggleIcon" width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <rect x="1" y="1" width="4" height="14" rx="1.5" fill="currentColor" opacity="0.7"/>
+      <rect x="7" y="4" width="8" height="1.5" rx="0.75" fill="currentColor"/>
+      <rect x="7" y="7.25" width="8" height="1.5" rx="0.75" fill="currentColor"/>
+      <rect x="7" y="10.5" width="8" height="1.5" rx="0.75" fill="currentColor"/>
+    </svg>
+  </button> -->
+
+    <section class="content documents-area" id="dropZone">
+      <h2 id="selectedFolderName">Select a folder to upload document</h2>
+      <div id="documentsContainer" class="documents-area">
+        <p>No documents to display.</p>
+      </div>
+    </section>
+
+    <div id="page-loader" class="loader-container" style="display:none;">
+      <span class="loader"></span>
+    </div>
+  </main>
+
+  <!-- File Preview Modal -->
+  <div id="filePreviewModal" class="modal hidden">
+    <div class="modal-content">
+      <span id="closePreview" class="close-btn">&times;</span>
+      <h3 id="previewTitle"></h3>
+      <div id="previewBody" class="preview-body">
+        <p>Loading preview...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Document Details Modal -->
+  <div id="documentDetailsModal" class="modal hidden">
+    <div class="modal-content document-details-modal">
+      <div class="doc-modal-header">
+        <h2 id="docDetailsTitle">Document Details</h2>
+        <span id="closeDocDetails" class="close-btn">&times;</span>
+      </div>
+      <!-- Tab Navigation -->
+      <div class="doc-tabs">
+        <button class="doc-tab-btn active" data-tab="details">Document Details</button>
+        <button class="doc-tab-btn" data-tab="shared">Shared To</button>
+        <button class="doc-tab-btn" data-tab="version">Version History</button>
+        <button class="doc-tab-btn" data-tab="audit">Audit Log</button>
+        <button class="doc-tab-btn" data-tab="linked">Linked Document</button>
+      </div>
+      <!-- Tab Content -->
+      <div class="doc-tabs-container">
+        <!-- Document Details Tab -->
+        <div id="details-tab" class="doc-tab-content active">
+          <div id="docDetailsBody" class="doc-details-body">
+            <div class="loading">Loading document details...</div>
+          </div>
+        </div>
+        <!-- Version History Tab -->
+        <div id="version-tab" class="doc-tab-content">
+          <div class="version-history-placeholder">
+            <p>Version History information will be available soon.</p>
+          </div>
+        </div>
+        <!-- Audit Trail Tab -->
+        <div id="audit-tab" class="doc-tab-content">
+          <div class="audit-trail-placeholder">
+            <p>Audit trail information will be available soon.</p>
+          </div>
+        </div>
+        <!-- Shared To Tab -->
+        <div id="shared-tab" class="doc-tab-content">
+          <div id="sharedBody" class="doc-details-body">
+            <div class="loading">Loading shared list...</div>
+            <div class="shared-container" style="display:none;">
+              <table class="shared-table" aria-describedby="shared-list">
+                <thead>
+                  <tr>
+                    <th>Type</th>
+                    <th>Allow Download</th>
+                    <th>User / Role Name</th>
+                    <th>Email</th>
+                    <th>Start Date</th>
+                    <th>End Date</th>
+                    <th>Created By</th>
+                  </tr>
+                </thead>
+                <tbody id="sharedTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <!-- Linked Documents Tab -->
+        <div id="linked-tab" class="doc-tab-content">
+          <div id="linkedBody" class="doc-details-body">
+            <div class="loading">Loading linked documents...</div>
+            <div class="linked-container" style="display:none;">
+              <table class="linked-table" aria-describedby="linked-list">
+                <thead>
+                  <tr>
+                    <th>Link Name</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="linkedTbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Linked Documents Modal (shows documents for a selected link group) -->
+  <div id="linkedDocsModal" class="modal hidden">
+    <div class="modal-content">
+      <span id="closeLinkedDocs" class="close-btn">&times;</span>
+      <h3 id="linkedDocsTitle">Linked Documents</h3>
+      <div id="linkedDocsBody" class="preview-body">
+        <p>Loading linked documents...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Overwrite / Upload New Version Modal -->
+  <div id="versionChoiceModal" class="vc-modal-overlay hidden">
+    <div class="vc-modal-box">
+
+      <!-- Header -->
+      <div class="vc-modal-header">
+        <h3 class="vc-title">Document - <span id="versionChoiceTitle"></span></h3>
+        <span id="closeVersionChoice" class="vc-close-icon">&times;</span>
+      </div>
+
+      <!-- Body -->
+      <div class="vc-modal-body">
+        <p class="vc-message">
+          Do you want to overwrite or upload as a new version?
+        </p>
+      </div>
+
+      <!-- Footer -->
+      <div class="vc-modal-footer">
+        <button id="versionOverwriteBtn" class="vc-btn vc-btn-danger">
+          Overwrite
+        </button>
+        <button id="versionUploadBtn" class="vc-btn vc-btn-primary">
+          Upload New Version
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Conflict Resolution Modal -->
+  <div id="conflictResolutionModal" class="cr-modal-overlay hidden">
+    <div class="cr-modal-box">
+      <div class="cr-modal-header">
+        <div>
+          <div class="cr-kicker">Conflict Detected</div>
+          <h3 class="cr-title"><span id="conflictResolutionTitle"></span></h3>
+        </div>
+        <span id="closeConflictResolution" class="cr-close-icon">&times;</span>
+      </div>
+
+      <div class="cr-modal-body">
+        <p class="cr-message">A local file and a server file are different. How do you want to proceed?</p>
+
+        <div class="cr-option-list">
+          <button id="conflictKeepServerVersionBtn" class="cr-option-card keep-server" type="button">
+            <span class="cr-option-title-row">
+              <span class="cr-option-title">Keep Server Version</span>
+              <span class="cr-option-badge">Recommended</span>
+            </span>
+            <span class="cr-option-desc">Replaces the local copy with the server version.</span>
+          </button>
+          
+          <button id="conflictSaveNewCopyBtn" class="cr-option-card save-new" type="button">
+            <span class="cr-option-title">Save as New Copy</span>
+            <span class="cr-option-desc">Uploads the local version as a new version on the server.</span>
+          </button>
+
+          <button id="conflictKeepMyVersionBtn" class="cr-option-card keep-local" type="button">
+            <span class="cr-option-title">Keep My Version</span>
+            <span class="cr-option-desc">Overwrites the server version with the local version.</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script src="renderer.js"></script>
+  <script src="global-search.js"></script>
+
+  <script>
+    // --------------------------------------------------------------------------
+    // 🔹 File Preview Popup Logic
+    // --------------------------------------------------------------------------
+    const previewModal = document.getElementById('filePreviewModal');
+    const previewTitle = document.getElementById('previewTitle');
+    const previewBody = document.getElementById('previewBody');
+    const closePreview = document.getElementById('closePreview');
+
+    closePreview.addEventListener('click', () => {
+      previewModal.classList.add('hidden');
+      previewBody.innerHTML = '';
+    });
+
+    previewModal.addEventListener('click', (e) => {
+      if (e.target === previewModal) {
+        previewModal.classList.add('hidden');
+        previewBody.innerHTML = '';
+      }
+    });
+
+    // --------------------------------------------------------------------------
+    // 🔹 Linked Documents Modal Logic
+    // --------------------------------------------------------------------------
+    const linkedDocsModal = document.getElementById('linkedDocsModal');
+    const linkedDocsBody = document.getElementById('linkedDocsBody');
+    const closeLinkedDocs = document.getElementById('closeLinkedDocs');
+
+    if (closeLinkedDocs) {
+      closeLinkedDocs.addEventListener('click', () => {
+        if (linkedDocsModal) linkedDocsModal.classList.add('hidden');
+        if (linkedDocsBody) linkedDocsBody.innerHTML = '';
+      });
+    }
+
+    if (linkedDocsModal) {
+      linkedDocsModal.addEventListener('click', (e) => {
+        if (e.target === linkedDocsModal) {
+          linkedDocsModal.classList.add('hidden');
+          if (linkedDocsBody) linkedDocsBody.innerHTML = '';
+        }
+      });
+    }
+
+    // --------------------------------------------------------------------------
+    // 🔹 Document Details Modal Logic (SIMPLIFIED)
+    // --------------------------------------------------------------------------
+    const docDetailsModal = document.getElementById('documentDetailsModal');
+    const closeDocDetails = document.getElementById('closeDocDetails');
+
+    // Simple close handler - let renderer.js handle the complex reset logic
+    function closeDocumentDetailsModal() {
+      docDetailsModal.classList.add('hidden');
+
+      // Let renderer.js handle the complete reset through resetDocumentDetailsModal()
+      try {
+        if (typeof resetDocumentDetailsModal === 'function') {
+          resetDocumentDetailsModal();
+        }
+      } catch (e) {
+        console.warn('Error calling reset function:', e);
+      }
+    }
+
+    closeDocDetails.addEventListener('click', closeDocumentDetailsModal);
+
+    docDetailsModal.addEventListener('click', (e) => {
+      if (e.target === docDetailsModal) {
+        closeDocumentDetailsModal();
+      }
+    });
+
+    // --------------------------------------------------------------------------
+    // 🔹 Tab Switching Logic
+    // --------------------------------------------------------------------------
+    document.querySelectorAll('.doc-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tabName = btn.dataset.tab;
+
+        // Remove active class from all buttons and contents
+        document.querySelectorAll('.doc-tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.doc-tab-content').forEach(content => content.classList.remove('active'));
+
+        // Add active class to clicked button and corresponding content
+        btn.classList.add('active');
+        const tabContent = document.getElementById(`${tabName}-tab`);
+        if (tabContent) tabContent.classList.add('active');
+
+        // Persist the active tab
+        try {
+          sessionStorage.setItem('docDetailsActiveTab', tabName);
+        } catch (e) {
+          /* ignore */
+        }
+
+        // Notify renderer to load data for this specific tab
+        try {
+          if (typeof window.handleDocTabChange === 'function') {
+            window.handleDocTabChange(tabName);
+          }
+        } catch (e) {
+          console.warn('Error handling tab change:', e);
+        }
+      });
+    });
+
+    // Restore previously selected tab when modal opens (called from renderer.js)
+    window.restoreDocDetailsTab = function () {
+      try {
+        const stored = sessionStorage.getItem('docDetailsActiveTab') || 'details';
+        const btn = document.querySelector(`.doc-tab-btn[data-tab="${stored}"]`);
+        const tabContent = document.getElementById(`${stored}-tab`);
+
+        if (btn && tabContent) {
+          // Only restore visual state, don't trigger data loading
+          document.querySelectorAll('.doc-tab-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.doc-tab-content').forEach(content => content.classList.remove('active'));
+
+          btn.classList.add('active');
+          tabContent.classList.add('active');
+        }
+      } catch (e) {
+        // no-op
+      }
+    };
+
+    // --------------------------------------------------------------------------
+    // 🔹 Open in Web Browser Functionality
+    // --------------------------------------------------------------------------
+    async function openInWeb() {
+      try {
+        let session = null;
+        try {
+          if (window.electronAPI && window.electronAPI.getSessionData) {
+            session = await window.electronAPI.getSessionData();
+          } else if (window.electronAPI && window.electronAPI.invoke) {
+            session = await window.electronAPI.invoke('get-session-data');
+          }
+        } catch (e) {
+          console.warn('Could not get session via preload API:', e);
+        }
+
+        let dmsUrl = session && session.dmsAppURL ? session.dmsAppURL : null;
+        let token = session && session.dmsToken ? session.dmsToken : null;
+        try {
+          if (!dmsUrl) {
+            const stored = localStorage.getItem('session.dmsAppURL');
+            if (stored) dmsUrl = stored.replace(/"/g, '');
+          }
+          if (!token) {
+            const storedT = localStorage.getItem('session.dmsToken');
+            if (storedT) token = storedT.replace(/"/g, '');
+          }
+        } catch (e) {
+          // ignore
+        }
+
+        if (!dmsUrl) {
+          alert('No DMS URL available. Please log in.');
+          return;
+        }
+
+        let finalUrl = dmsUrl;
+        try {
+          const urlObj = new URL(dmsUrl);
+          if (!urlObj.searchParams.get('Token') && token) {
+            urlObj.searchParams.set('Token', token);
+            finalUrl = urlObj.toString();
+          }
+        } catch (err) {
+          console.warn('Invalid DMS URL format:', dmsUrl);
+        }
+
+        // Prefer asking main process via preload IPC when available
+        if (window.electronAPI && window.electronAPI.invoke) {
+          try {
+            const res = await window.electronAPI.invoke('open-external', finalUrl);
+            if (res && res.success) return;
+            console.error('open-external returned failure:', res);
+          } catch (e) {
+            console.warn('open-external IPC failed:', e);
+          }
+        }
+
+        try {
+          const electron = require && require('electron');
+          if (electron && electron.shell && typeof electron.shell.openExternal === 'function') {
+            await electron.shell.openExternal(finalUrl);
+            return;
+          }
+        } catch (e) {
+          console.warn('Renderer shell.openExternal fallback failed:', e);
+        }
+        alert('Unable to open link in default browser.');
+        return;
+      } catch (err) {
+        console.error('openInWeb error:', err);
+      }
+    }
+
+    // Attach the button handler
+    document.addEventListener('DOMContentLoaded', () => {
+      const btn = document.getElementById('openWebBtn');
+      if (btn) btn.addEventListener('click', openInWeb);
+      // App Version
+      const versionEl = document.getElementById('appVersion');
+      if (!versionEl) return;
+      fetch('../../env/environments.json')
+        .then(res => res.json())
+        .then(env => {
+          let version = env?.common?.APP_VERSION || 'v1.0.0';
+          versionEl.textContent = `${version}`;
+        })
+        .catch(err => {
+          console.warn('Failed to load app version:', err);
+          versionEl.textContent = 'v1.0.0';
+        });
+    });
+
+    // ── Sidebar Toggle + Resize ──────────────────────────────────────
+    (function () {
+
+      /* ── Constants ──────────────────────────────────────────────── */
+      const COLLAPSED_KEY = 'explorer.sidebarCollapsed';
+      const WIDTH_KEY = 'explorer.sidebarWidth';
+      const DEFAULT_WIDTH = 320;   // px — default sidebar width
+      const MIN_WIDTH = 160;   // px — minimum while resizing
+      const MAX_WIDTH = 600;   // px — maximum while resizing
+      const SNAP_THRESHOLD = 100;   // px — drag below this → collapse
+      const DRAG_PX = 5;     // px mouse must move to become a drag
+      const DBL_MS = 280;   // ms — double-click detection window
+
+      /* ── Elements ───────────────────────────────────────────────── */
+      const sidebar = document.getElementById('sidebar');
+      const btn = document.getElementById('sidebarToggleBtn');
+      const layout = document.querySelector('.main-layout');
+
+      if (!sidebar || !btn || !layout) return;
+
+      /* ── State ──────────────────────────────────────────────────── */
+      let dragActive = false;   // true while mouse is held AND moved >= DRAG_PX
+      let mouseHeld = false;   // true from mousedown until mouseup
+      let originX = 0;       // clientX at mousedown
+      let originW = 0;       // sidebar width at mousedown
+      let lastUpTime = 0;       // timestamp of previous mouseup (for dbl-click)
+
+      /* ── Helpers ────────────────────────────────────────────────── */
+      function collapsed() {
+        return layout.classList.contains('sidebar-collapsed');
+      }
+
+      function setWidth(w) {
+        const clamped = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, w));
+        sidebar.style.width = clamped + 'px';
+        sidebar.style.minWidth = clamped + 'px';
+        return clamped;
+      }
+
+      function showPanel(animate) {
+        if (!animate) sidebar.style.transition = 'none';
+        layout.classList.remove('sidebar-collapsed');
+        btn.title = 'Double-click to hide · Drag to resize';
+        btn.ariaLabel = 'Resize or hide folder panel';
+        if (!animate) { sidebar.offsetHeight; sidebar.style.transition = ''; }
+        try { localStorage.setItem(COLLAPSED_KEY, '0'); } catch (_) { }
+      }
+
+      function hidePanel(animate) {
+        if (!animate) sidebar.style.transition = 'none';
+        layout.classList.add('sidebar-collapsed');
+        btn.title = 'Double-click to show panel';
+        btn.ariaLabel = 'Show folder panel';
+        if (!animate) { sidebar.offsetHeight; sidebar.style.transition = ''; }
+        try { localStorage.setItem(COLLAPSED_KEY, '1'); } catch (_) { }
+      }
+
+      function nudge() {
+        setTimeout(() => {
+          try {
+            if (typeof window._dmsAdjustDocsCardRef === 'function') {
+              window._dmsAdjustDocsCardRef();
+            }
+          } catch (_) { }
+        }, 280);
+      }
+
+      /* ── Restore on load ────────────────────────────────────────── */
+      const initCollapsed = (() => {
+        try { return localStorage.getItem(COLLAPSED_KEY) === '1'; } catch (_) { return false; }
+      })();
+
+      const initWidth = (() => {
+        try {
+          const v = parseInt(localStorage.getItem(WIDTH_KEY), 10);
+          return (v >= MIN_WIDTH && v <= MAX_WIDTH) ? v : DEFAULT_WIDTH;
+        } catch (_) { return DEFAULT_WIDTH; }
+      })();
+
+      // Apply without animation on first load
+      if (initCollapsed) {
+        hidePanel(false);
+      } else {
+        showPanel(false);
+        setWidth(initWidth);
+      }
+
+      /* ── Mouse Down — start tracking ────────────────────────────── */
+      btn.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+
+        mouseHeld = true;
+        dragActive = false;
+        originX = e.clientX;
+        originW = collapsed() ? 0 : sidebar.offsetWidth;
+      });
+
+      /* ── Mouse Move — resize if dragging ────────────────────────── */
+      document.addEventListener('mousemove', (e) => {
+        if (!mouseHeld) return;
+
+        const delta = e.clientX - originX;
+
+        // Activate drag once mouse moves enough
+        if (!dragActive) {
+          if (Math.abs(delta) < DRAG_PX) return;
+
+          // Commit to drag
+          dragActive = true;
+          btn.classList.add('is-dragging');
+          document.body.classList.add('is-resizing');
+          sidebar.style.transition = 'none'; // instant during drag
+
+          // If collapsed and dragging RIGHT → expand immediately
+          if (collapsed() && delta > 0) {
+            showPanel(false);
+            setWidth(MIN_WIDTH);
+            originX = e.clientX;
+            originW = MIN_WIDTH;
+            return;
+          }
+        }
+
+        // Already dragging
+        if (collapsed()) return; // dragging left from collapsed: nothing to do
+
+        const desired = originW + delta;
+
+        if (desired < SNAP_THRESHOLD) {
+          // Show snap preview (collapse preview)
+          sidebar.style.width = '0px';
+          sidebar.style.minWidth = '0px';
+        } else {
+          setWidth(desired);
+        }
+      });
+
+      /* ── Mouse Up — commit action ───────────────────────────────── */
+      document.addEventListener('mouseup', (e) => {
+        if (!mouseHeld) return;
+
+        mouseHeld = false;
+        btn.classList.remove('is-dragging');
+        document.body.classList.remove('is-resizing');
+        sidebar.style.transition = ''; // restore animation
+
+        /* ── Case 1: Was a drag ─────────────────────────────────── */
+        if (dragActive) {
+          dragActive = false;
+
+          if (collapsed()) {
+            // Was already collapsed during drag — keep collapsed
+            nudge();
+            return;
+          }
+
+          const finalW = sidebar.offsetWidth;
+
+          if (finalW <= SNAP_THRESHOLD) {
+            // Dragged past snap → collapse with animation
+            hidePanel(true);
+          } else {
+            // Normal resize — clamp and save
+            const saved = setWidth(finalW);
+            try { localStorage.setItem(WIDTH_KEY, saved); } catch (_) { }
+          }
+
+          nudge();
+          return;
+        }
+
+        /* ── Case 2: Was a click (no drag) ─────────────────────── */
+        // Detect double-click via time gap between consecutive mouseups
+        const now = Date.now();
+        const gap = now - lastUpTime;
+        lastUpTime = now;
+
+        if (gap < DBL_MS) {
+          // ── DOUBLE-CLICK → toggle hide / show ─────────────────
+          lastUpTime = 0; // reset so triple-click doesn't re-trigger
+          if (collapsed()) {
+            showPanel(true);
+            setWidth(initWidth);
+          } else {
+            hidePanel(true);
+          }
+          nudge();
+        }
+
+        // Single click: do nothing — only drag and double-click have actions
+
+      });
+
+    })();
+    // ── End Sidebar Toggle + Resize ──────────────────────────────────
+  </script>
+</body>
+
+</html>

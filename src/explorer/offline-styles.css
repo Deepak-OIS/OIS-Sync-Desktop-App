@@ -1,0 +1,76 @@
+/* Offline Notification Styles */
+
+@keyframes slideDown {
+  from {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+}
+
+.offline-notification {
+  animation: slideDown 0.3s ease;
+  font-size: 14px;
+}
+
+.offline-notification.offline-warning {
+  background-color: #ff6b6b;
+  color: white;
+  border-bottom: 2px solid #ff5252;
+}
+
+.offline-notification.offline-success {
+  background-color: #51cf66;
+  color: white;
+  border-bottom: 2px solid #40c057;
+}
+
+.offline-notification.offline-info {
+  background-color: #4dabf7;
+  color: white;
+  border-bottom: 2px solid #339af0;
+}
+
+/* Disabled state for offline mode */
+.offline-disabled {
+  opacity: 0.6;
+  cursor: not-allowed !important;
+  pointer-events: none;
+}
+
+/* Offline indicator badge (optional, for status display) */
+.offline-badge {
+  display: inline-block;
+  background: #ff6b6b;
+  color: white;
+  /* padding: 2px 8px; */
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-left: 8px;
+}
+
+.online-badge {
+  display: inline-block;
+  background: #51cf66;
+  color: white;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-left: 8px;
+}

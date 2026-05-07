@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!--
+    ⚠️  NO Content-Security-Policy meta tag.
+    A meta-CSP on a file:// page in Electron treats the API's http/https
+    origin as "cross-origin" and silently blocks the PDF stream → grey box.
+    Electron's BrowserWindow webPreferences.webSecurity handles security.
+  -->
+  <title>Document Preview</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f0f2f5;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── Top bar ── */
+    .topbar {
+      height: 50px; min-height: 50px; flex-shrink: 0;
+      background: #1e2a38;
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .file-badge {
+      height: 26px; padding: 0 8px; border-radius: 5px;
+      font-size: 11px; font-weight: 700; letter-spacing: .04em;
+      display: flex; align-items: center; flex-shrink: 0; color: #fff;
+    }
+    .b-office  { background: #1565C0; }
+    .b-pdf     { background: #C62828; }
+    .b-video   { background: #1B5E20; }
+    .b-audio   { background: #4A148C; }
+    .b-image   { background: #BF360C; }
+    .b-text    { background: #37474F; }
+    .b-archive { background: #E65100; }
+    .b-unknown { background: #455A64; }
+
+    .doc-title {
+      flex: 1; font-size: 13px; font-weight: 500; color: #ecf0f1;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .close-btn {
+      width: 28px; height: 28px; border-radius: 5px;
+      border: 1px solid rgba(255,255,255,0.15);
+      background: transparent; color: #aab; font-size: 14px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; transition: background .15s, color .15s;
+    }
+    .close-btn:hover { background: #e74c3c; color: #fff; border-color: transparent; }
+
+    /* ── Debug bar (hidden by default, shown on error) ── */
+    #debugBar {
+      display: none; flex-shrink: 0;
+      padding: 6px 14px;
+      background: #fff8e1;
+      border-bottom: 1px solid #ffe082;
+      color: #5d4037; font-size: 11px; font-family: monospace;
+      word-break: break-all; max-height: 80px; overflow-y: auto;
+    }
+
+    /* ── Error bar ── */
+    #errBar {
+      display: none; flex-shrink: 0;
+      padding: 9px 14px;
+      background: #fff3f3; border-bottom: 1px solid #f8c8c8;
+      color: #c0392b; font-size: 13px;
+    }
+
+    /* ── Viewer ── */
+    .viewer {
+      flex: 1; min-height: 0; position: relative;
+      display: flex; flex-direction: column; overflow: hidden;
+    }
+
+    /* ── Loading overlay ── */
+    #lo {
+      position: absolute; inset: 0; z-index: 20;
+      background: #fff;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 16px;
+      transition: opacity .25s;
+    }
+    #lo.fade { opacity: 0; pointer-events: none; }
+    #lo.gone { display: none; }
+
+    .spinner {
+      width: 34px; height: 34px; border-radius: 50%;
+      border: 3px solid #e0e0e0; border-top-color: #1e2a38;
+      animation: spin .75s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .lo-label { font-size: 14px; color: #555; font-weight: 500; }
+    .lo-sub   { font-size: 12px; color: #999; margin-top: -8px; }
+    .lo-url   {
+      font-size: 10px; color: #aaa; font-family: monospace;
+      max-width: 80%; word-break: break-all; text-align: center;
+      margin-top: -4px;
+    }
+
+    /* ── PDF zone ──
+       Uses <iframe> WITHOUT sandbox (not <embed>).
+       <embed type="application/pdf"> requires plugins:true in BrowserWindow
+       webPreferences — if that flag is missing it renders a grey box.
+       An unsandboxed <iframe> on a file:// page in Electron loads the PDF
+       via Chromium's built-in viewer without needing the plugins flag.
+    ── */
+    #pdfZone {
+      flex: 1; display: none; flex-direction: column; min-height: 0;
+    }
+    #pdfZone iframe {
+      flex: 1; width: 100%; height: 100%; min-height: 0;
+      display: block; border: none;
+    }
+
+    /* ── iframe zone (Office Online / txt / html) ── */
+    #iframeZone {
+      flex: 1; display: none; flex-direction: column; min-height: 0; height: 100%;
+    }
+    #iframeZone iframe {
+      flex: 1; width: 100%; height: 100%; min-height: 0;
+      display: block; border: none; background: #fff;
+    }
+
+    /* ── Video zone ── */
+    #videoZone {
+      flex: 1; display: none;
+      align-items: center; justify-content: center;
+      flex-direction: column; gap: 12px;
+      background: #111; padding: 20px;
+    }
+    #videoZone video {
+      max-width: 100%; max-height: calc(100vh - 110px);
+      border-radius: 6px; outline: none;
+    }
+    #videoZone .mname { font-size: 12px; color: #777; }
+
+    /* ── Audio zone ── */
+    #audioZone {
+      flex: 1; display: none;
+      align-items: center; justify-content: center;
+      flex-direction: column; gap: 18px;
+      background: #fff; padding: 40px;
+    }
+    .audio-icon {
+      width: 78px; height: 78px; border-radius: 50%;
+      background: #f0f2f5;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .audio-icon svg { width: 34px; height: 34px; color: #555; }
+    #audioZone .aname { font-size: 15px; font-weight: 500; color: #333; text-align: center; max-width: 400px; }
+    #audioZone audio { width: 100%; max-width: 480px; outline: none; }
+
+    /* ── Image zone ── */
+    #imageZone {
+      flex: 1; display: none;
+      align-items: center; justify-content: center;
+      background: #1a1a1a; overflow: auto; padding: 20px;
+    }
+    #imageZone img {
+      max-width: 100%; max-height: calc(100vh - 90px);
+      object-fit: contain; border-radius: 4px;
+      box-shadow: 0 4px 32px rgba(0,0,0,.5);
+    }
+
+    /* ── No-preview zone ── */
+    #noZone {
+      flex: 1; display: none;
+      align-items: center; justify-content: center;
+      flex-direction: column; gap: 14px;
+      background: #fff; padding: 40px; text-align: center;
+    }
+    .np-icon {
+      width: 70px; height: 70px; border-radius: 12px;
+      background: #f5f5f5;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .np-icon svg { width: 30px; height: 30px; color: #aaa; }
+    #noZone h2 { font-size: 16px; font-weight: 600; color: #222; }
+    #noZone p  { font-size: 13px; color: #777; max-width: 340px; line-height: 1.65; }
+    .dl-btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 10px 22px;
+      background: #1e2a38; color: #fff;
+      border: none; border-radius: 6px;
+      font-size: 13px; font-weight: 500;
+      cursor: pointer; text-decoration: none; margin-top: 6px;
+      transition: background .15s;
+    }
+    .dl-btn:hover { background: #2c3e50; }
+    .dl-btn svg { width: 14px; height: 14px; }
+
+    /* ── CSV zone ── */
+    #csvZone {
+      flex: 1; display: none; flex-direction: column;
+      overflow: auto; background: #fff; padding: 0;
+    }
+    #csvZone table {
+      border-collapse: collapse; width: 100%;
+      font-size: 12px; font-family: monospace;
+    }
+    #csvZone th {
+      background: #1e2a38; color: #fff;
+      padding: 8px 12px; text-align: left;
+      position: sticky; top: 0; z-index: 2;
+      border-right: 1px solid rgba(255,255,255,0.1);
+      white-space: nowrap;
+    }
+    #csvZone td {
+      padding: 6px 12px; border-bottom: 1px solid #eee;
+      border-right: 1px solid #eee; max-width: 300px;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    #csvZone tr:nth-child(even) td { background: #f9f9f9; }
+    #csvZone tr:hover td { background: #eef4ff; }
+    .csv-meta {
+      padding: 8px 14px; font-size: 11px; color: #888;
+      background: #f5f5f5; border-bottom: 1px solid #e0e0e0;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+<div class="topbar">
+  <span class="file-badge b-unknown" id="badge">?</span>
+  <div class="doc-title" id="docTitle">Document</div>
+  <button class="close-btn" onclick="window.close()" title="Close" style="display: none;">&#x2715;</button>
+</div>
+
+<!-- Debug info bar — shown only when debug=1 is in the URL or an error occurs -->
+<div id="debugBar"></div>
+<div id="errBar"></div>
+
+<div class="viewer">
+  <!-- Loading overlay -->
+  <div id="lo">
+    <div class="spinner"></div>
+    <div class="lo-label" id="loLabel">Loading preview…</div>
+    <div class="lo-sub"   id="loSub"></div>
+    <div class="lo-url"   id="loUrl"></div>
+  </div>
+
+  <!-- PDF — unsandboxed iframe (works without plugins:true in webPreferences) -->
+  <div id="pdfZone">
+    <iframe id="pdfFrame" allowfullscreen></iframe>
+  </div>
+
+  <!-- Office Online / plain-text / HTML -->
+  <div id="iframeZone">
+    <iframe id="mainIframe" allowfullscreen></iframe>
+  </div>
+
+  <!-- Video -->
+  <div id="videoZone">
+    <video id="videoEl" controls preload="metadata"></video>
+    <span class="mname" id="vname"></span>
+  </div>
+
+  <!-- Audio -->
+  <div id="audioZone">
+    <div class="audio-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M9 18V5l12-2v13"/>
+        <circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+      </svg>
+    </div>
+    <div class="aname" id="aname"></div>
+    <audio id="audioEl" controls preload="metadata"></audio>
+  </div>
+
+  <!-- Image -->
+  <div id="imageZone">
+    <img id="imgEl" alt="preview" />
+  </div>
+
+    <!-- CSV -->
+  <div id="csvZone">
+    <div class="csv-meta" id="csvMeta"></div>
+    <div style="overflow:auto; flex:1;">
+      <table id="csvTable"></table>
+    </div>
+  </div>
+
+  <!-- No preview -->
+  <div id="noZone">
+    <div class="np-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+        <polyline points="14 2 14 8 20 8"/>
+      </svg>
+    </div>
+    <h2>Preview not available</h2>
+    <p id="noMsg">This file type is not supported for preview. Please download the file to view it.</p>
+    <a class="dl-btn" id="dlBtn" href="#" download>
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M8 2v8m0 0L5 7m3 3 3-3M2 12.5h12"/>
+      </svg>
+      Download file
+    </a>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════════════
+   🔍 DEBUG LOGGER
+   Visible in DevTools console AND in the yellow debug bar when
+   debug=1 is present in the URL, or automatically on any error.
+═══════════════════════════════════════════════════════════ */
+var _debugLines = [];
+var _debugForced = false;
+
+function dbg(label, value) {
+  var line = '[Preview] ' + label + (value !== undefined ? ': ' + JSON.stringify(value) : '');
+  console.log(line);
+  _debugLines.push(line);
+  if (_debugForced) _flushDebugBar();
+}
+
+function _flushDebugBar() {
+  var bar = document.getElementById('debugBar');
+  bar.style.display = 'block';
+  bar.innerHTML = _debugLines.map(function(l){
+    return '<div>' + l.replace(/</g,'&lt;').replace(/>/g,'&gt;') + '</div>';
+  }).join('');
+}
+
+function forceDebug(reason) {
+  if (_debugForced) return;
+  _debugForced = true;
+  console.warn('[Preview] Debug forced:', reason);
+  _flushDebugBar();
+}
+
+/* ═══════════════════════════════════════════════════════════
+   PARAMETER PARSING
+   ─────────────────────────────────────────────────────────
+   BUG THAT WAS CAUSING GREY/BLANK PDF:
+   The old code did:
+     qs.get('view')            → URLSearchParams auto-decodes once
+     decodeURIComponent(...)   → decoded AGAIN → corrupts the URL
+                                 (%25 → %, + → space, etc.)
+   FIX: read the raw encoded value and decode exactly once.
+═══════════════════════════════════════════════════════════ */
+var _qs = new URLSearchParams(window.location.search);
+
+function _qsGet(key) {
+  /* URLSearchParams.get() already decodes once — use it directly. */
+  var v = _qs.get(key);
+  return (v === null || v === undefined) ? '' : v;
+}
+
+var strategy = _qsGet('strategy') || 'none';
+var ext      = _qsGet('ext')      || '';
+/* name/view/dl/mime/src were double-encoded by the launcher:
+     encodeURIComponent(encodeURIComponent(value))
+   so we must decode twice (URLSearchParams handles the outer layer).  */
+var fileName = safeDecodeOnce(_qsGet('name')) || 'Document';
+var viewUrl  = safeDecodeOnce(_qsGet('view')) || '';
+var dlUrl    = safeDecodeOnce(_qsGet('dl'))   || '';
+var mime     = safeDecodeOnce(_qsGet('mime')) || '';
+var src      = safeDecodeOnce(_qsGet('src'))  || '';
+var isDebug  = _qsGet('debug') === '1';
+
+function safeDecodeOnce(s) {
+  if (!s) return s;
+  try { return decodeURIComponent(s); } catch(e) { return s; }
+}
+
+if (isDebug) forceDebug('debug=1 in URL');
+
+dbg('strategy',  strategy);
+dbg('ext',       ext);
+dbg('fileName',  fileName);
+dbg('viewUrl',   viewUrl);
+dbg('dlUrl',     dlUrl);
+dbg('mime',      mime);
+dbg('src',       src);
+dbg('fullHref',  window.location.href);
+
+/* ═══════════════════════════════════════════════════════════
+   UI HELPERS
+═══════════════════════════════════════════════════════════ */
+function hideLoading() {
+  dbg('hideLoading', 'called');
+  var el = document.getElementById('lo');
+  el.classList.add('fade');
+  setTimeout(function(){ el.classList.add('gone'); }, 260);
+}
+
+function showError(msg) {
+  dbg('showError', msg);
+  forceDebug('error: ' + msg);
+  var b = document.getElementById('errBar');
+  b.textContent = msg;
+  b.style.display = 'block';
+  hideLoading();
+}
+
+function showZone(id) {
+  dbg('showZone', id);
+  document.getElementById(id).style.display = 'flex';
+}
+
+function showNoPreview(msg) {
+  dbg('showNoPreview', msg);
+  if (msg) document.getElementById('noMsg').textContent = msg;
+  showZone('noZone');
+  hideLoading();
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TOPBAR SETUP
+═══════════════════════════════════════════════════════════ */
+document.title = fileName;
+document.getElementById('docTitle').textContent = fileName;
+document.getElementById('dlBtn').href = dlUrl;
+document.getElementById('dlBtn').setAttribute('download', fileName);
+
+var badgeMap = {
+  pdf: 'b-pdf', office: 'b-office', inline: 'b-text',
+  csv: 'b-office',
+  video: 'b-video', audio: 'b-audio', image: 'b-image',
+  none: (['zip','rar','7z','tar','gz'].indexOf(ext) !== -1) ? 'b-archive' : 'b-unknown'
+};
+var badge = document.getElementById('badge');
+badge.className = 'file-badge ' + (badgeMap[strategy] || 'b-unknown');
+badge.textContent = ext.toUpperCase() || '?';
+
+/* ═══════════════════════════════════════════════════════════
+   STRATEGY DISPATCH
+═══════════════════════════════════════════════════════════ */
+var OFFICE_TIMEOUT = 12000;
+var MEDIA_TIMEOUT  = 6000;
+
+dbg('dispatching strategy', strategy);
+
+/* ── Validate URLs before using ── */
+if (strategy === 'pdf' && !viewUrl) {
+  dbg('PDF ERROR', 'viewUrl is empty — check encoding in openDocumentPreviewWindow');
+  forceDebug('viewUrl is empty');
+  showNoPreview('Could not resolve the PDF URL. Check the console for details.');
+
+} else if (strategy === 'pdf') {
+  /* ──────────────────────────────────────────────────────
+     PDF STRATEGY
+     ─────────────────────────────────────────────────────
+     Why <iframe> (not <embed>)?
+     - <embed type="application/pdf"> only works when the
+       BrowserWindow is created with webPreferences.plugins:true.
+       Without that flag Electron renders a grey empty box.
+     - An <iframe> WITHOUT a sandbox attribute on a file://
+       page in Electron uses Chromium's built-in PDF plugin
+       automatically, with no extra webPreferences needed.
+     - We do NOT set sandbox on the PDF iframe so Chromium
+       can hand the stream to its internal PDF viewer.
+  ────────────────────────────────────────────────────── */
+  document.getElementById('loLabel').textContent = 'Loading PDF\u2026';
+  document.getElementById('loUrl').textContent = viewUrl;
+  showZone('pdfZone');
+
+  var pdfFrame = document.getElementById('pdfFrame');
+
+  /* No sandbox — required for Chromium's built-in PDF viewer */
+  pdfFrame.removeAttribute('sandbox');
+
+  var pdfLoaded = false;
+
+  pdfFrame.addEventListener('load', function() {
+    pdfLoaded = true;
+    dbg('pdfFrame load event fired');
+    /* Small delay: Chromium sometimes fires load before the PDF
+       viewer has painted — 300 ms is enough to avoid flash.    */
+    setTimeout(hideLoading, 300);
+  });
+
+  /* If the frame navigates to an error page, the load event
+     still fires but contentDocument.body will be empty or show
+     a Chromium error.  We can't read cross-origin content, so
+     we rely on the timeout for error recovery.                 */
+  pdfFrame.addEventListener('error', function() {
+    dbg('pdfFrame error event fired');
+    forceDebug('pdfFrame error');
+    showError('PDF failed to load. The server may have returned an error. Check the URL below.');
+    document.getElementById('debugBar').style.display = 'block';
+    /* Append the raw URL so the developer can inspect it */
+    var urlLine = document.createElement('div');
+    urlLine.textContent = 'PDF URL: ' + viewUrl;
+    document.getElementById('debugBar').appendChild(urlLine);
+  });
+
+  /* Safety timeout — if load never fires show a helpful message */
+  var pdfTimeout = setTimeout(function() {
+    if (pdfLoaded) return;
+    dbg('PDF timeout reached — load never fired', viewUrl);
+    forceDebug('PDF load timed out');
+    /* Don't hide the frame — it may still be rendering.
+       Just remove the loading overlay so the user can see
+       whatever state the iframe is in (blank, error page, etc.) */
+    hideLoading();
+    document.getElementById('debugBar').style.display = 'block';
+    var hint = document.createElement('div');
+    hint.textContent = 'PDF load timed out. URL: ' + viewUrl;
+    document.getElementById('debugBar').appendChild(hint);
+  }, 8000);
+
+  /* Set src AFTER attaching listeners */
+  dbg('setting pdfFrame.src', viewUrl);
+  pdfFrame.src = viewUrl;
+
+} else if (strategy === 'csv') {
+  document.getElementById('loLabel').textContent = 'Parsing CSV…';
+  showZone('csvZone');
+
+  fetch(viewUrl)
+    .then(function(r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.text();
+    })
+    .then(function(text) {
+      var lines = text.split(/\r?\n/).filter(function(l){ return l.trim(); });
+      if (!lines.length) { showNoPreview('CSV file is empty.'); return; }
+
+      // Simple CSV parser (handles quoted fields)
+      function parseRow(line) {
+        var cols = [], cur = '', inQ = false;
+        for (var i = 0; i < line.length; i++) {
+          var ch = line[i];
+          if (ch === '"') { inQ = !inQ; }
+          else if (ch === ',' && !inQ) { cols.push(cur); cur = ''; }
+          else { cur += ch; }
+        }
+        cols.push(cur);
+        return cols;
+      }
+
+      var headers = parseRow(lines[0]);
+      var rows = lines.slice(1).map(parseRow);
+      var table = document.getElementById('csvTable');
+
+      // Header
+      var thead = document.createElement('thead');
+      var hrow = document.createElement('tr');
+      headers.forEach(function(h) {
+        var th = document.createElement('th');
+        th.textContent = h.replace(/^"|"$/g, '');
+        hrow.appendChild(th);
+      });
+      thead.appendChild(hrow);
+      table.appendChild(thead);
+
+      // Body (cap at 2000 rows for performance)
+      var MAX_ROWS = 2000;
+      var tbody = document.createElement('tbody');
+      var displayRows = rows.slice(0, MAX_ROWS);
+      displayRows.forEach(function(cols) {
+        var tr = document.createElement('tr');
+        cols.forEach(function(c) {
+          var td = document.createElement('td');
+          td.textContent = c.replace(/^"|"$/g, '');
+          td.title = c.replace(/^"|"$/g, '');
+          tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+      });
+      table.appendChild(tbody);
+
+      var meta = rows.length + ' rows × ' + headers.length + ' columns';
+      if (rows.length > MAX_ROWS) meta += ' (showing first ' + MAX_ROWS + ')';
+      document.getElementById('csvMeta').textContent = meta;
+
+      hideLoading();
+    })
+    .catch(function(err) {
+      dbg('CSV fetch error', err.message);
+      showError('Failed to load CSV: ' + err.message);
+    });
+  } else if (strategy === 'office' || strategy === 'inline') {
+  document.getElementById('loLabel').textContent =
+    strategy === 'office' ? 'Opening Office viewer\u2026' : 'Loading document\u2026';
+  if (strategy === 'office')
+    document.getElementById('loSub').textContent = 'Powered by Microsoft Office Online';
+  document.getElementById('loUrl').textContent = src;
+
+  showZone('iframeZone');
+  var iframe = document.getElementById('mainIframe');
+
+  /* Office Online needs no sandbox (requires third-party scripts) */
+  if (strategy === 'office') {
+    iframe.removeAttribute('sandbox');
+  } else {
+    iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-popups');
+  }
+
+  iframe.onload  = function() { dbg('mainIframe loaded'); hideLoading(); };
+  iframe.onerror = function() {
+    dbg('mainIframe error');
+    showError('Failed to load the document viewer.');
+  };
+
+  setTimeout(function() {
+    if (!document.getElementById('lo').classList.contains('gone')) {
+      dbg('office/inline safety timeout reached');
+      hideLoading();
+    }
+  }, OFFICE_TIMEOUT);
+
+  dbg('setting mainIframe.src', src);
+  iframe.src = src;
+
+} else if (strategy === 'video') {
+  document.getElementById('loLabel').textContent = 'Loading video\u2026';
+  showZone('videoZone');
+  document.getElementById('vname').textContent = fileName;
+
+  var vid = document.getElementById('videoEl');
+  vid.oncanplay = function() { dbg('video canplay'); hideLoading(); };
+  vid.onerror = function() {
+    dbg('video error');
+    document.getElementById('videoZone').style.display = 'none';
+    showNoPreview('Video playback failed. Browser may not support .' + ext.toUpperCase());
+  };
+
+  if (mime) {
+    var vs = document.createElement('source');
+    vs.src = viewUrl; vs.type = mime;
+    vid.appendChild(vs);
+  } else {
+    vid.src = viewUrl;
+  }
+
+  setTimeout(function() {
+    if (!document.getElementById('lo').classList.contains('gone')) {
+      dbg('video safety timeout');
+      hideLoading();
+    }
+  }, MEDIA_TIMEOUT);
+
+} else if (strategy === 'audio') {
+  document.getElementById('loLabel').textContent = 'Loading audio\u2026';
+  showZone('audioZone');
+  document.getElementById('aname').textContent = fileName;
+
+  var aud = document.getElementById('audioEl');
+  aud.oncanplay = function() { dbg('audio canplay'); hideLoading(); };
+  aud.onerror = function() {
+    dbg('audio error');
+    document.getElementById('audioZone').style.display = 'none';
+    showNoPreview('Audio playback failed. Browser may not support .' + ext.toUpperCase());
+  };
+
+  if (mime) {
+    var as = document.createElement('source');
+    as.src = viewUrl; as.type = mime;
+    aud.appendChild(as);
+  } else {
+    aud.src = viewUrl;
+  }
+
+  setTimeout(function() {
+    if (!document.getElementById('lo').classList.contains('gone')) {
+      dbg('audio safety timeout');
+      hideLoading();
+    }
+  }, MEDIA_TIMEOUT);
+
+} else if (strategy === 'image') {
+  document.getElementById('loLabel').textContent = 'Loading image\u2026';
+  showZone('imageZone');
+
+  var img = document.getElementById('imgEl');
+  img.onload = function() { dbg('image loaded'); hideLoading(); };
+  img.onerror = function() {
+    dbg('image error');
+    document.getElementById('imageZone').style.display = 'none';
+    showNoPreview('Image could not be displayed. File may be corrupted or inaccessible.');
+  };
+  img.src = viewUrl;
+
+} else {
+  dbg('unknown strategy — showing no-preview', strategy);
+  showNoPreview(null);
+}
+</script>
+</body>
+</html>

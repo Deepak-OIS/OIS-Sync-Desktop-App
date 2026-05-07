@@ -1,0 +1,178 @@
+{
+  "name": "oissync",
+  "version": "1.4.1",
+  "description": "OIS Sync – Smart Document Management Desktop Client",
+  "author": "OIS Sync Team",
+  "main": "main.js",
+  "scripts": {
+    "sync:version": "node scripts/sync-version.js",
+    "kendo:license": "kendo-ui-license activate",
+    "build:pdf-viewer": "cd src/pdf-viewer && ng build --configuration production && cd ../..",
+    "start": "npm run build:pdf-viewer && electron . --remote-debugging-port=9222",
+    "start:local": "npm run build:pdf-viewer && set NODE_ENV=local && electron .",
+    "start:staging": "npm run build:pdf-viewer && set NODE_ENV=staging && electron .",
+    "start:prod": "npm run build:pdf-viewer && set NODE_ENV=production && electron .",
+    "start:dev": "npm run build:pdf-viewer && set NODE_ENV=dev && electron .",
+    "start:live": "npm run build:pdf-viewer && set NODE_ENV=production && electron .",
+    "start:qa": "npm run build:pdf-viewer && set NODE_ENV=qa && electron .",
+    "start:mdms": "npm run build:pdf-viewer && set NODE_ENV=mdms && electron .",
+    "dev": "npm run build:pdf-viewer && set NODE_ENV=local && electron .",
+    "build": "npm run sync:version && npm run build:pdf-viewer && set NODE_ENV=production && electron-builder",
+    "build:staging": "set NODE_ENV=staging && electron-builder",
+    "build:win": "electron-builder --win",
+    "build:mac": "electron-builder --mac",
+    "build:linux": "electron-builder --linux",
+    "build:all": "electron-builder --mac --win --linux",
+    "dist": "npm run build",
+    "dist:win": "npm run build:win",
+    "dist:mac": "npm run build:mac",
+    "dist:linux": "npm run build:linux",
+    "version:patch": "npm version patch --no-git-tag-version",
+    "version:minor": "npm version minor --no-git-tag-version",
+    "version:major": "npm version major --no-git-tag-version",
+    "version:show": "node src/utils/version-manager.js show",
+    "version:update": "node src/utils/version-manager.js update",
+    "version:increment": "node src/utils/version-manager.js increment"
+  },
+  "dependencies": {
+    "@angular/animations": "^17.0.0",
+    "@angular/common": "^17.0.0",
+    "@angular/compiler": "^17.0.0",
+    "@angular/core": "^17.0.0",
+    "@angular/forms": "^17.0.0",
+    "@angular/platform-browser": "^17.0.0",
+    "@angular/platform-browser-dynamic": "^17.0.0",
+    "@microsoft/signalr": "^9.0.6",
+    "@progress/kendo-licensing": "^1.10.1",
+    "@progress/kendo-theme-default": "^13.1.1",
+    "@progress/kendo-ui": "^2026.1.325",
+    "archiver": "^7.0.1",
+    "auto-launch": "^5.0.6",
+    "axios": "^1.13.2",
+    "chokidar": "^4.0.3",
+    "crypto-js": "^4.2.0",
+    "electron-store": "^11.0.2",
+    "form-data": "^4.0.4",
+    "jquery": "^4.0.0",
+    "mssql": "^12.2.0",
+    "nodemailer": "^6.9.16",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^3.11.174",
+    "rxjs": "^7.8.0",
+    "tslib": "^2.6.0",
+    "zone.js": "^0.14.0"
+  },
+  "devDependencies": {
+    "@angular-devkit/build-angular": "^17.0.0",
+    "@angular/cli": "^17.0.0",
+    "@angular/compiler-cli": "^17.0.0",
+    "electron": "^30.0.0",
+    "electron-builder": "^26.0.12",
+    "esbuild": "^0.27.2",
+    "typescript": "^5.2.0"
+  },
+  "build": {
+    "appId": "com.ois.sync.desktop",
+    "productName": "OIS Sync",
+    "copyright": "Copyright © 2025 OIS",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "**/*",
+      "!node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}",
+      "!**/*.map",
+      "!src/pdf-viewer/node_modules/**/*",
+      "!src/pdf-viewer/src/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "assets/tools/folder_scanner.exe",
+        "to": "tools/folder_scanner.exe"
+      },
+      {
+        "from": "env",
+        "to": "env"
+      }
+    ],
+    "buildDependenciesFromSource": false,
+    "nodeGypRebuild": false,
+    "npmRebuild": false,
+    "win": {
+      "target": "nsis",
+      "icon": "assets/logo.png",
+      "artifactName": "${productName}-Setup-${version}.${ext}"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "assets/logo.icns",
+      "category": "public.app-category.productivity",
+      "hardenedRuntime": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist"
+    },
+    "dmg": {
+      "title": "${productName} ${version}",
+      "iconSize": 100,
+      "contents": [
+        {
+          "x": 380,
+          "y": 280,
+          "type": "link",
+          "path": "/Applications"
+        },
+        {
+          "x": 110,
+          "y": 280,
+          "type": "file"
+        }
+      ],
+      "window": {
+        "width": 540,
+        "height": 380
+      }
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/logo.png",
+      "category": "Office"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "OIS Sync"
+    }
+  }
+}

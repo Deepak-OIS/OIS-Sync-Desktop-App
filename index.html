@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Strict Content Security Policy Without HTTP -->
+  <!-- <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' https: data:; script-src 'self' 'unsafe-inline' https:; connect-src 'self' https:; img-src 'self' data: https:;" /> -->
+  <!-- For Client Enable http -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline' https: http: data:; script-src 'self' 'unsafe-inline' https: http:; connect-src 'self' https: http:; img-src 'self' data: https: http:;" />
+  <title>DMS Desktop – Folder Explorer</title>
+  <link rel="stylesheet" href="src/explorer/styles.css" />
+</head>
+<body>
+  <div id="globalLoader" class="global-loader" style="display: none;">
+  <div class="loader-content">
+    <div class="spinner"></div>
+    <span>Loading...</span>
+  </div>
+</div>
+
+  <header>
+    <h1>📂 DMS Desktop</h1>
+    <div class="header-actions">
+      <button id="syncBtn">🔄 Sync Folders</button>
+      <button id="logoutBtn" class="logout-btn">🚪 Logout</button>
+    </div>
+  </header>
+
+  <main class="main-layout">
+    <!-- Sidebar for Folders -->
+    <aside class="sidebar">
+        <div class="folder-search">
+      <input type="text" id="folderSearch" placeholder="🔍 Search folders..." />
+    </div>
+      <div id="loading">Loading folders...</div>
+      <div id="folderContainer" class="folder-container"></div>
+    </aside>
+
+    <!-- Content Area for Documents -->
+    <section class="content">
+      <h2 id="selectedFolderName">Select a folder</h2>
+      <div id="documentsContainer" class="documents-container">
+        <p>No documents to display.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+  <script src="src/explorer/renderer.js"></script>
+</body>
+</html>

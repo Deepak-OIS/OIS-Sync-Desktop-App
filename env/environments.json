@@ -1,0 +1,59 @@
+{
+  "common": {
+    "APP_VERSION": "v1.4.1",
+    "DEBUG": true,
+    "API_VERSION": "v1",
+    "APP_BUILD": "client-build",
+    "AES_ENCRYPTION_KEY": "u4B0Wfy9azCfPcRwoNYHVXrBoQljTzo=",
+    "MIGRATION_FAILURE_EMAIL_TO": "naveen.t@officeinfosystems.com",
+    "MIGRATION_FAILURE_EMAIL_CC": ""
+  },
+  "dev": {
+    "DMS_SERVICE_URL": "https://www.nexaois.com/OIS_Vault_API_DEV/api/",
+    "SSO_SERVICE_URL": "https://www.nexaois.com/OIS_SSO_API_Dev/api/",
+    "UMM_SERVICE_URL": "https://www.nexaois.com/OIS_SSO_API_Dev/api/",
+    "AES_ENCRYPTION_KEY": "u4B0Wfy9azCfPcRwoNYHVXrBoQljTzo="
+  },
+  "live": {
+    "DMS_SERVICE_URL": "https://www.officeinfosystems.com/OISvaultLiveAPI/api/",
+    "SSO_SERVICE_URL": "https://www.officeinfosystems.com/OISSSOAPI/api/",
+    "UMM_SERVICE_URL": "https://www.officeinfosystems.com/OISSSOAPI/api/",
+    "AES_ENCRYPTION_KEY": "u4B0Wfy9azCfPcRwoNYHVXrBoQljTzo="
+  },
+  "qa": {
+    "DMS_SERVICE_URL": "https://www.nexaois.com/OIS_Vault_API_QA/api/",
+    "SSO_SERVICE_URL": "https://www.nexaois.com/OIS_SSO_API_QA/api/",
+    "UMM_SERVICE_URL": "https://www.nexaois.com/OIS_SSO_API_QA/api/",
+    "AES_ENCRYPTION_KEY": "u4B0Wfy9azCfPcRwoNYHVXrBoQljTzo="
+  },
+  "mdms": {
+    "DMS_SERVICE_URL": "https://www.nexavault.net/MDMSService/api/",
+    "SSO_SERVICE_URL": "https://www.nexavault.net/SSOMDMSAPI/api/",
+    "UMM_SERVICE_URL": "https://www.nexavault.net/SSOMDMSAPI/api/",
+    "AES_ENCRYPTION_KEY": "u4B0Wfy9azCfPcRwoNYHVXrBoQljTzo="
+  },
+  "client":{
+    "DMS_SERVICE_URL": "http://172.31.40.68/NexaVaultAPI/api/",
+    "SSO_SERVICE_URL": "http://172.31.40.68/Nexasuiteapi/api/",
+    "UMM_SERVICE_URL": "http://172.31.40.68/Nexasuiteapi/api/",
+    "AES_ENCRYPTION_KEY": "u4B0Wfy9azCfPcRwoNYHVXrBoQljTzo="
+  },
+  "arabian": {
+    "DMS_SERVICE_URL": "https://core.arabian-industries.net/DMSService/api/",
+    "SSO_SERVICE_URL": "https://core.arabian-industries.net/UMMService/api/",
+    "UMM_SERVICE_URL": "https://core.arabian-industries.net/UMMService/api/",
+    "AES_ENCRYPTION_KEY": "u4B0Wfy9azCfPcRwoNYHVXrBoQljTzo="
+  },
+  "demoois": {
+    "DMS_SERVICE_URL": "https://www.officeinfosystems.com/OISDEMOVAULTAPI/api/",
+    "SSO_SERVICE_URL": "https://www.officeinfosystems.com/OISDEMOAPI/api/",
+    "UMM_SERVICE_URL": "https://www.officeinfosystems.com/OISDEMOAPI/api/",
+    "AES_ENCRYPTION_KEY": "u4B0Wfy9azCfPcRwoNYHVXrBoQljTzo="
+  },
+   "local": {
+    "DMS_SERVICE_URL": "https://localhost:44313/api/",
+    "SSO_SERVICE_URL": "https://www.nexaois.com/OIS_SSO_API_QA/api/",
+    "UMM_SERVICE_URL": "https://www.nexaois.com/OIS_SSO_API_QA/api/",
+    "AES_ENCRYPTION_KEY": "u4B0Wfy9azCfPcRwoNYHVXrBoQljTzo="
+  }
+}

@@ -1,0 +1,54 @@
+<div class="font-signature-container sign-card">
+    <div class="card-header">
+        <h3>Create Text Signature</h3>
+        <p>Type your name and choose a font style</p>
+    </div>
+
+    <div class="card-body">
+        <div class="fs-input-group">
+            <label class="fs-label" for="signatureName">Your Name</label>
+            <input type="text" id="signatureName" class="fs-input" [(ngModel)]="signatureName" (input)="updatePreview()"
+                placeholder="Enter your name" maxlength="30">
+        </div>
+
+        <div class="fs-font-section">
+            <label class="fs-label">Font Style</label>
+            <div class="fs-font-grid">
+                <button *ngFor="let font of fonts" class="fs-font-tile" [class.active]="selectedFont === font.name"
+                    [style.font-family]="font.family" (click)="selectedFont = font.name; updatePreview()" type="button">
+                    {{ font.name }}
+                </button>
+            </div>
+        </div>
+
+        <div class="fs-preview-section">
+            <label class="fs-label">Preview</label>
+            <div class="canvas-wrapper">
+                <canvas #canvas></canvas>
+            </div>
+        </div>
+
+        <div class="options">
+            <label class="checkbox">
+                <input type="checkbox" [(ngModel)]="includeName" (change)="updateMetaPreview()" />
+                <span>Add Name</span>
+            </label>
+            <label class="checkbox">
+                <input type="checkbox" [(ngModel)]="includeDate" (change)="updateMetaPreview()" />
+                <span>Add Timestamp</span>
+            </label>
+        </div>
+
+        <div class="signature-meta-preview" *ngIf="includeName || includeDate">
+            <div class="meta-line" *ngIf="includeName">{{ displayName }}</div>
+            <div class="meta-line" *ngIf="includeDate">{{ displayDate }}</div>
+        </div>
+    </div>
+
+    <div class="card-footer">
+        <button class="btn btn-sm btn-danger" (click)="cancel()">Cancel</button>
+        <div class="spacer"></div>
+        <button class="btn btn-sm btn-light-green" (click)="save()" [disabled]="!signatureName.trim()">Apply</button>
+        <button class="btn btn-sm btn-light-blue" (click)="saveSignatureToServer()" [disabled]="!signatureName.trim()">Save</button>
+    </div>
+</div>

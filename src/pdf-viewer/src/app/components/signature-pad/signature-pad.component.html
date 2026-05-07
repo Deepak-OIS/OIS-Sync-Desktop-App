@@ -1,0 +1,39 @@
+<div class="signature-pad-container sign-card">
+    <div class="card-header">
+        <h3>Draw Your Signature</h3>
+        <p>Use your mouse or touch to draw</p>
+    </div>
+
+    <div class="card-body">
+        <div class="canvas-wrapper">
+            <canvas #canvas (mousedown)="startDrawing($event)" (mousemove)="draw($event)" (mouseup)="stopDrawing()"
+                (mouseleave)="stopDrawing()" (touchstart)="startDrawing($event)" (touchmove)="draw($event)"
+                (touchend)="stopDrawing()">
+            </canvas>
+        </div>
+
+        <div class="options">
+            <label class="checkbox">
+                <input type="checkbox" [(ngModel)]="includeName" (change)="updatePreview()" />
+                <span>Add Name</span>
+            </label>
+            <label class="checkbox">
+                <input type="checkbox" [(ngModel)]="includeDate" (change)="updatePreview()" />
+                <span>Add Timestamp</span>
+            </label>
+        </div>
+
+        <div class="signature-meta-preview" *ngIf="includeName || includeDate">
+            <div class="meta-line" *ngIf="includeName">{{ displayName }}</div>
+            <div class="meta-line" *ngIf="includeDate">{{ displayDate }}</div>
+        </div>
+    </div>
+
+    <div class="card-footer">
+        <button class="btn btn-sm btn-light-danger" (click)="clear()">Clear</button>
+        <button class="btn btn-sm btn-danger" (click)="cancel()">Cancel</button>
+        <div class="spacer"></div>
+        <button class="btn btn-sm btn-light-green" (click)="save()">Apply</button>
+        <button class="btn btn-sm btn-light-blue" (click)="saveSignatureToServer()">Save</button>
+    </div>
+</div>

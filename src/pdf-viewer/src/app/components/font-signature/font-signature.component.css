@@ -1,0 +1,239 @@
+.font-signature-container.sign-card {
+    background: #ffffff;
+    border: 1px solid #e9e9e9;
+    border-radius: 12px;
+    max-width: 520px;
+    margin: 0 auto;
+    max-height: 90vh;
+    overflow: auto;
+    box-shadow: 0 8px 26px rgba(0,0,0,0.08);
+}
+.card-header {
+    padding: 8px 16px;
+    border-bottom: 1px solid #efefef;
+}
+.card-header h3 {
+    font-size: 1.1rem; /* reduced */
+    font-weight: 600;
+    margin: 0 0 4px 0;
+    color: #111827;
+}
+.card-header p {
+    color: #6b7280;
+    font-size: 0.85rem; /* reduced */
+    margin: 0;
+}
+
+.card-body { padding: 12px 16px 0 16px; }
+.card-footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px 14px 16px;
+    border-top: 1px solid #efefef;
+    background: #fafafa;
+}
+.card-footer .spacer { flex: 1; }
+
+.form-group {
+    margin-bottom: var(--spacing-sm);
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: var(--spacing-sm);
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.font-selector {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: var(--spacing-sm);
+}
+
+.font-option {
+    padding: var(--spacing-sm);
+    background: var(--accent-bg);
+    border: 2px solid rgba(255, 255, 255, 0.1);
+    border-radius: var(--radius-md);
+    color: var(--text-primary);
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: all var(--transition-base);
+    outline: none;
+}
+
+.font-option:hover {
+    border-color: var(--primary-color);
+    background: var(--secondary-bg);
+}
+
+.font-option.active {
+    border-color: var(--primary-color);
+    background: rgba(108, 99, 255, 0.2);
+    box-shadow: 0 0 15px rgba(108, 99, 255, 0.3);
+}
+
+.preview-section {
+    margin-bottom: var(--spacing-sm);
+}
+
+.preview-section label {
+    display: block;
+    margin-bottom: var(--spacing-sm);
+    font-weight: 500;
+    color: var(--text-primary);
+}
+
+.canvas-wrapper {
+    background: white;
+    border-radius: var(--radius-md);
+    padding: 8px;
+    box-shadow: var(--shadow-md);
+    border: 1px solid #e7e7e7;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 80px; /* slightly reduced to save vertical space */
+}
+
+.actions {
+    display: none; /* replaced by card-footer */
+}
+
+/* Options and live preview for name/date (match signature pad styles) */
+.options {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    justify-content: center;
+    margin: 2px 0 2px;
+    color: #374151;
+}
+
+.options .checkbox {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px; /* reduced */
+    color: #374151;
+}
+
+.options .checkbox span {
+    color: #374151;
+    opacity: 1;
+    white-space: nowrap;
+    font-weight: 500;
+}
+
+.signature-meta-preview {
+    text-align: center;
+    color: var(--text-primary, #111827);
+    margin-bottom: 8px;
+}
+
+.signature-meta-preview .meta-line {
+    color: #4b4848;
+    line-height: 24px; /* reduced */
+    font-size: 16px;   /* reduced */
+    font-weight: 600;
+}
+
+    /* === New unique styles for input + font selector === */
+    .fs-input-group { margin-bottom: 12px; }
+    .fs-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: #374151;
+        margin-bottom: 6px;
+    }
+    .fs-input {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #d1d5db;
+        border-radius: 8px;
+        background: #ffffff;
+        color: #111827;
+        font-size: 14px;
+        outline: none;
+        transition: border-color .15s ease, box-shadow .15s ease;
+    }
+    .fs-input::placeholder { color: #9ca3af; }
+    .fs-input:focus {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .fs-font-section { margin-bottom: 12px; }
+    .fs-font-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+    .fs-font-tile {
+        padding: 10px 12px;
+        background: #ffffff;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        color: #111827;
+        cursor: pointer;
+        transition: border-color .15s ease, box-shadow .15s ease, background .15s ease, transform .06s ease;
+    }
+    .fs-font-tile:hover {
+        border-color: #c7d2fe;
+        box-shadow: 0 1px 6px rgba(37, 99, 235, 0.18);
+    }
+    .fs-font-tile:active { transform: scale(0.99); }
+    .fs-font-tile.active {
+        border-color: #2563eb;
+        background: #eef2ff;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+    }
+
+    .fs-preview-section { margin-bottom: 8px; }
+
+/* Button system: small Bootstrap-like variants without gradients (match signature pad) */
+.btn {
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.btn-sm { padding: 6px 10px; font-size: 12px; }
+
+.btn-danger {
+    background: #f8d7da;
+    color: #842029;
+    border-color: #f1aeb5;
+}
+.btn-danger:hover {
+    background: #f3c4c8;
+    border-color: #ea9aa3;
+}
+
+.btn-light-green {
+    background: #e8f5e9;
+    color: #1b5e20;
+    border-color: #c8e6c9;
+}
+.btn-light-green:hover {
+    background: #dbefdd;
+    border-color: #b9e0bb;
+}
+
+.btn-light-blue {
+    background: #e7f0ff;
+    color: #1f3fb9;
+    border-color: #c9defc;
+}
+.btn-light-blue:hover {
+    background: #dfeaff;
+    border-color: #b9d2fb;
+}
